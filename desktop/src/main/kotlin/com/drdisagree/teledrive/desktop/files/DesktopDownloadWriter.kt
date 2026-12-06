@@ -58,6 +58,6 @@ class DesktopDownloadWriter(
     }
 
     private companion object {
-        const val ROOT_DIR = "TeleDrive"
+        const val ROOT_DIR = "GRamDiskPi"
     }
 }

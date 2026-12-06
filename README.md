@@ -54,6 +54,7 @@ transfers and the entire UI layer, and all of them browse the same drive.
 Compared to upstream TeleDrive, GRamDiskπ introduces the following security and privacy improvements:
 
 - **macOS Keychain master key (`MacKeychainCredentialCipher`)**: replaces the on-disk `master.key` file on macOS with a 256-bit AES-GCM master key stored natively in the macOS Login Keychain via JNA (`Security.framework` / `CoreFoundation`) using `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (never synced to iCloud Keychain, and automatically cleared on logout via `ResettableCredentialCipher`).
+- **Hardened Windows DPAPI (`DpapiCredentialCipher`)**: seals local wrapped keys and credentials with Windows DPAPI bound to the current OS user plus application-specific entropy (`com.gramdisk.pi.dpapi.v1`) and `CRYPTPROTECT_UI_FORBIDDEN`, preventing unrelated apps under the same user account from unwrapping GRamDiskPi secrets.
 - **Owner-only POSIX permissions (`0700` / `0600`)**: enforces `rwx------` on isolated app directories (`~/Library/Application Support/GRamDiskPi`, `files/`, `cache/`, `keys/`) and `rw-------` on wrapped key files (and on the Linux fallback `master.key`).
 - **Authenticated local media streaming with RFC 9562 UUID v7**: desktop `MediaStreamServer` (bound to `127.0.0.1`) requires a per-stream UUID v7 token verified in constant time (`MessageDigest.isEqual`), restricts requests to `GET`/`HEAD`, and omits tokens from debug logs. `LocalStreamServer` and JVM ID generators also use `UuidV7` backed by `SecureRandom`.
 - **Encrypted proxy credentials at rest**: `ProxyRepositoryImpl` encrypts proxy passwords and MTProto secrets (`enc1:` prefix via `CredentialCipher`) before persisting them in the local SQLite/Room database (preserving read compatibility with legacy plaintext rows).
@@ -85,10 +86,12 @@ Compared to upstream TeleDrive, GRamDiskπ introduces the following security and
 
 ### Windows
 
-Download `TeleDrive-<version>.msi` from the [releases page](../../releases) and
-run it. It installs per user with no admin prompt, adds Start menu and desktop
-shortcuts, and uninstalls from Windows Settings. Your session and settings live
-in `%APPDATA%\TeleDrive` and survive reinstalls.
+Download `GRamDiskPi-<version>.msi` from the [releases page](../../releases)
+(built and SHA-256 verified automatically via GitHub Actions with `vlc-3.0.21-win64.zip`)
+and run it. It installs per user with no admin prompt, adds Start menu (`GRamDiskPi`)
+and desktop shortcuts, and uninstalls from Windows Settings. Your session, local
+index, and DPAPI-wrapped keys live in `%APPDATA%\GRamDiskPi` (with downloads
+saved under `Downloads\GRamDiskPi`) and survive reinstalls.
 
 ### Linux (x86_64)
 
@@ -283,7 +286,7 @@ TDLib and tdlight.
 
 | Layer | What is protected |
 | --- | --- |
-| On device | Room and TDLib databases, API credentials, and proxy secrets (`enc1:` in Room) sealed with a random, platform-wrapped key (macOS Login Keychain, Android Keystore, Windows DPAPI, or an owner-only `0600` local file key on Linux). Directories and wrapped key files use `0700`/`0600` POSIX permissions. |
+| On device | Room and TDLib databases, API credentials, and proxy secrets (`enc1:` in Room) sealed with a random, platform-wrapped key (macOS Login Keychain, hardened Windows DPAPI with app entropy + `CRYPTPROTECT_UI_FORBIDDEN`, Android Keystore, or an owner-only `0600` local file key on Linux). Directories and wrapped key files use `0700`/`0600` POSIX permissions. |
 | Local streaming | Desktop `MediaStreamServer` and `LocalStreamServer` bind strictly to `127.0.0.1` and require a per-stream RFC 9562 UUID v7 token verified in constant time. |
 | In Telegram | **E2EE is enabled by default**: the channel holds only AES-256-GCM sealed bytes, random file names, encrypted captions, and an encrypted folder tree. Link previews and upstream update checks are off by default. |
 | Key custody | Content keys are random, wrapped by the platform master key, and never leave the device unwrapped. On macOS, logout zeroes the in-memory key and removes the Keychain entry. |

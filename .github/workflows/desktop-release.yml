@@ -1,0 +1,103 @@
+name: Desktop Build & Release
+
+on:
+  push:
+    branches: [gramdisk-pi-v1]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish a GitHub release with Windows (.msi) and macOS (.dmg) installers
+        type: boolean
+        default: false
+
+jobs:
+  windows:
+    name: Windows (x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Cache VLC natives
+        uses: actions/cache@v6
+        with:
+          path: desktop/build/vlc
+          key: vlc-natives-win64-${{ hashFiles('desktop/build.gradle.kts') }}
+
+      - name: Run unit and DI tests
+        run: ./gradlew :shared:desktopTest :desktop:test --console=plain
+
+      - name: Package Windows MSI
+        run: ./gradlew :desktop:packageMsi --console=plain
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GRamDiskPi-windows
+          path: desktop/build/compose/binaries/main/msi/*.msi
+          if-no-files-found: error
+
+  macos:
+    name: macOS (Apple Silicon)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Cache VLC natives
+        uses: actions/cache@v6
+        with:
+          path: desktop/build/vlc
+          key: vlc-natives-macos-${{ hashFiles('desktop/build.gradle.kts') }}
+
+      - name: Run unit and DI tests
+        run: ./gradlew :shared:desktopTest :desktop:test --console=plain
+
+      - name: Package macOS DMG
+        run: ./gradlew :desktop:packageDmg --console=plain
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GRamDiskPi-macos
+          path: desktop/build/compose/binaries/main/dmg/*.dmg
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    needs: [windows, macos]
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd artifacts
+          sha256sum *.msi *.dmg > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          draft: false
+          generate_release_notes: true
+          files: |
+            artifacts/*.msi
+            artifacts/*.dmg
+            artifacts/SHA256SUMS.txt

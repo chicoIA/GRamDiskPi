@@ -325,6 +325,7 @@ val debMaintainerValue = providers.gradleProperty("debMaintainer")
     .orElse("mhofficial2020@gmail.com")
 
 val ciBuild = providers.gradleProperty("ciBuild").isPresent
+val isWindows = System.getProperty("os.name").lowercase().contains("win")
 
 compose.desktop {
     application {
@@ -334,7 +335,12 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Dmg)
             appResourcesRootDir.set(layout.buildDirectory.dir("appResources"))
-            packageName = if (ciBuild) "GRamDiskπ CI" else "GRamDiskπ"
+            packageName = when {
+                isWindows && ciBuild -> "GRamDiskPi CI"
+                isWindows -> "GRamDiskPi"
+                ciBuild -> "GRamDiskπ CI"
+                else -> "GRamDiskπ"
+            }
             packageVersion = libs.versions.appVersion.get()
                 .split(".")
                 .let { parts -> (parts + List(3) { "0" }).take(3) }
@@ -349,19 +355,19 @@ compose.desktop {
                 "jdk.httpserver",
                 "jdk.unsupported"
             )
-            vendor = "GRamDiskπ"
+            vendor = if (isWindows) "GRamDiskPi" else "GRamDiskπ"
             licenseFile.set(rootProject.file("LICENSE"))
 
             windows {
                 iconFile.set(project.file("icons/TeleDrive.ico"))
                 perUserInstall = true
-                menuGroup = "TeleDrive"
+                menuGroup = "GRamDiskPi"
                 shortcut = true
                 dirChooser = true
                 upgradeUuid = if (ciBuild) {
-                    "a24fac52-b5a7-4568-ab3e-4fb00b68c1e3"
+                    "019af5a0-7b3d-7d5f-8b23-5d9a2e3f0c02"
                 } else {
-                    "b7e35f74-33a4-43d9-98b1-84babb95f8a7"
+                    "019af5a0-7b3d-7c4e-9a12-4c8f1d2e9b01"
                 }
             }
 

@@ -56,6 +56,7 @@ navegam pelo mesmo drive.
 Em relação ao TeleDrive original, o GRamDiskπ adiciona as seguintes melhorias de segurança e privacidade:
 
 - **Chave mestra no Keychain do macOS (`MacKeychainCredentialCipher`)**: substitui o arquivo `master.key` em disco no macOS por uma chave mestra AES-256-GCM armazenada nativamente no Keychain de Login do macOS via JNA (`Security.framework` / `CoreFoundation`), com `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (não sincroniza com o iCloud Keychain e é removida automaticamente no logout via `ResettableCredentialCipher`).
+- **Windows DPAPI endurecido (`DpapiCredentialCipher`)**: sela as chaves encapsuladas e credenciais locais via DPAPI vinculado ao usuário do Windows com entropia exclusiva do aplicativo (`com.gramdisk.pi.dpapi.v1`) e flag `CRYPTPROTECT_UI_FORBIDDEN`, impedindo que outros aplicativos da mesma conta decifrem os segredos do GRamDiskPi.
 - **Permissões POSIX exclusivas do dono (`0700` / `0600`)**: aplica `rwx------` nos diretórios isolados do app (`~/Library/Application Support/GRamDiskPi`, `files/`, `cache/`, `keys/`) e `rw-------` nos arquivos de chaves encapsuladas (bem como no fallback `master.key` no Linux).
 - **Streaming local autenticado com RFC 9562 UUID v7**: o `MediaStreamServer` do desktop (escutando estritamente em `127.0.0.1`) passa a exigir um token UUID v7 por stream validado em tempo constante (`MessageDigest.isEqual`), restringe requisições a `GET`/`HEAD` e omite o token dos logs. O `LocalStreamServer` e os geradores de ID na JVM também usam `UuidV7` com `SecureRandom`.
 - **Credenciais de proxy cifradas em repouso**: o `ProxyRepositoryImpl` cifra senhas de proxy e secrets MTProto (prefixo `enc1:` via `CredentialCipher`) antes de salvar no banco SQLite/Room local (mantendo compatibilidade de leitura com registros antigos em texto claro).
@@ -87,11 +88,13 @@ Em relação ao TeleDrive original, o GRamDiskπ adiciona as seguintes melhorias
 
 ### Windows
 
-Baixe `TeleDrive-<version>.msi` na [página de releases](../../releases) e
-execute-o. Ele instala por usuário, sem pedir permissão de administrador, adiciona
-atalhos no menu Iniciar e na área de trabalho, e é desinstalado pelas
-Configurações do Windows. Sua sessão e suas configurações ficam em
-`%APPDATA%\TeleDrive` e sobrevivem a reinstalações.
+Baixe `GRamDiskPi-<version>.msi` na [página de releases](../../releases)
+(compilado automaticamente no GitHub Actions com validação SHA-256 do
+`vlc-3.0.21-win64.zip`) e execute-o. Ele instala por usuário, sem pedir permissão
+de administrador, adiciona atalhos no menu Iniciar (`GRamDiskPi`) e na área de
+trabalho, e é desinstalado pelas Configurações do Windows. Sua sessão, índice e
+chaves protegidas via DPAPI ficam em `%APPDATA%\GRamDiskPi` (com downloads salvos
+em `Downloads\GRamDiskPi`) e sobrevivem a reinstalações.
 
 ### Linux (x86_64)
 
@@ -293,7 +296,7 @@ TDLib e tdlight.
 
 | Camada | O que é protegido |
 | --- | --- |
-| No dispositivo | Bancos de dados Room e TDLib, credenciais da API e segredos de proxy (`enc1:` no Room) selados com uma chave aleatória encapsulada pela plataforma (Keychain do macOS, Android Keystore, Windows DPAPI ou uma chave em arquivo local `0600` no Linux). Diretórios e arquivos de chaves encapsuladas usam permissões POSIX `0700`/`0600`. |
+| No dispositivo | Bancos de dados Room e TDLib, credenciais da API e segredos de proxy (`enc1:` no Room) selados com uma chave aleatória encapsulada pela plataforma (Keychain do macOS, Windows DPAPI endurecido com entropia do app + `CRYPTPROTECT_UI_FORBIDDEN`, Android Keystore ou uma chave em arquivo local `0600` no Linux). Diretórios e arquivos de chaves encapsuladas usam permissões POSIX `0700`/`0600`. |
 | Streaming local | O `MediaStreamServer` e o `LocalStreamServer` vinculam-se apenas a `127.0.0.1` e exigem token RFC 9562 UUID v7 por stream validado em tempo constante. |
 | No Telegram | **E2EE ativada por padrão**: o canal guarda apenas bytes selados com AES-256-GCM, nomes de arquivo aleatórios, legendas criptografadas e uma árvore de pastas criptografada. Prévias de links e checagem automática de updates vêm desativadas por padrão. |
 | Custódia das chaves | As chaves de conteúdo são aleatórias, encapsuladas pela chave mestra da plataforma e nunca saem do dispositivo sem encapsulamento. No macOS, o logout zera a chave em memória e apaga o item do Keychain. |
