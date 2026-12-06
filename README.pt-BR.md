@@ -2,11 +2,11 @@
 
 <div align="center">
 
-<img src="android/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" width="120" alt="Ícone do TeleDrive">
+<img src="android/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" width="120" alt="Ícone do GRamDiskπ">
 
-# TeleDrive
+# GRamDiskπ
 
-Faça backup e navegue pelos seus arquivos usando um canal privado do Telegram como armazenamento.
+Fork focado em segurança e privacidade (macOS-first) do [TeleDrive](https://github.com/Mahmud0808/TeleDrive) — faça backup e navegue pelos seus arquivos usando um canal privado do Telegram como armazenamento.
 
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#requisitos)
 [![Windows](https://img.shields.io/badge/Windows-10%2B-0078D4?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0wIDMuNDQ5IDkuNzUgMi4xdjkuNDUxSDB6bTEwLjk0OS0xLjUwMUwyNCAwdjExLjRIMTAuOTQ5ek0wIDEyLjZoOS43NXY5LjQ1MUwwIDIwLjY5OXptMTAuOTQ5IDBIMjRWMjRsLTEzLjA1MS0xLjgwMXoiLz48L3N2Zz4%3D)](#requisitos)
@@ -14,18 +14,16 @@ Faça backup e navegue pelos seus arquivos usando um canal privado do Telegram c
 [![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-111111?style=for-the-badge&logo=apple&logoColor=white)](#requisitos)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/Compose%20Multiplatform-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://www.jetbrains.com/compose-multiplatform/)
-[![Release](https://img.shields.io/github/v/release/Mahmud0808/TeleDrive?style=for-the-badge&logo=github&logoColor=white&color=1F883D)](https://github.com/Mahmud0808/TeleDrive/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Mahmud0808/TeleDrive/total?style=for-the-badge&logo=github&logoColor=white&color=D97706)](https://github.com/Mahmud0808/TeleDrive/releases)
+[![Release](https://img.shields.io/github/v/release/chicoIA/GRamDiskPi?style=for-the-badge&logo=github&logoColor=white&color=1F883D)](https://github.com/chicoIA/GRamDiskPi/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/chicoIA/GRamDiskPi/total?style=for-the-badge&logo=github&logoColor=white&color=D97706)](https://github.com/chicoIA/GRamDiskPi/releases)
 [![License](https://img.shields.io/badge/license-Apache%202.0-6750A4?style=for-the-badge&logo=apache&logoColor=white)](LICENSE)
-<br><br>
-<a href="https://www.buymeacoffee.com/DrDisagree"><img src="https://raw.githubusercontent.com/Mahmud0808/ColorBlendr/master/.github/resources/bmc-button.png" width="30%" alt="Buy me a coffee" /></a>
 </div>
 
 ---
 
 ## Conteúdo
 
-- [Sobre](#sobre) · [Recursos](#recursos) · [Capturas de tela](#capturas-de-tela)
+- [Sobre](#sobre) · [Melhorias de segurança no GRamDiskπ](#melhorias-de-segurança-no-gramdiskπ) · [Recursos](#recursos) · [Capturas de tela](#capturas-de-tela)
 - **Instalação**: [Windows](#windows) · [Linux (x86_64)](#linux-x86_64) · [macOS (Apple Silicon)](#macos-apple-silicon) · [Android](#android)
 - [Requisitos](#requisitos) · [Primeiros passos](#primeiros-passos) · [Empacotando o app para desktop](#empacotando-o-app-para-desktop)
 - [Trazendo arquivos existentes](#trazendo-arquivos-existentes) · [Bom saber](#bom-saber)
@@ -36,15 +34,32 @@ Faça backup e navegue pelos seus arquivos usando um canal privado do Telegram c
 
 ## Sobre
 
-O TeleDrive guarda seus arquivos em um canal privado do Telegram na sua própria
-conta. Não há servidor do TeleDrive nem conta para criar conosco. O app mantém
-um índice local para que a navegação e a busca continuem rápidas e funcionem
-offline.
+O GRamDiskπ é um fork endurecido do [Mahmud0808/TeleDrive](https://github.com/Mahmud0808/TeleDrive),
+com foco inicial no **macOS (Apple Silicon)**, mantendo compatibilidade total de
+canal no Telegram (`#teledrive-storage` e prefixo de canal `TeleDrive`) com o app
+Android original.
+
+Ele guarda seus arquivos em um canal privado do Telegram na sua própria conta.
+Não há servidor intermediário nem conta para criar fora do Telegram. O app
+mantém um índice local para que a navegação e a busca continuem rápidas e
+funcionem offline.
 
 Uma única base de código com Compose Multiplatform gera o app Android e os apps
 desktop para Windows, Linux x86_64 e macOS. Eles compartilham o mecanismo de
 armazenamento, a criptografia, as transferências e toda a camada de UI, e todos
 navegam pelo mesmo drive.
+
+## Melhorias de segurança no GRamDiskπ
+
+Em relação ao TeleDrive original, o GRamDiskπ adiciona as seguintes melhorias de segurança e privacidade:
+
+- **Chave mestra no Keychain do macOS (`MacKeychainCredentialCipher`)**: substitui o arquivo `master.key` em disco no macOS por uma chave mestra AES-256-GCM armazenada nativamente no Keychain de Login do macOS via JNA (`Security.framework` / `CoreFoundation`), com `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (não sincroniza com o iCloud Keychain e é removida automaticamente no logout via `ResettableCredentialCipher`).
+- **Permissões POSIX exclusivas do dono (`0700` / `0600`)**: aplica `rwx------` nos diretórios isolados do app (`~/Library/Application Support/GRamDiskPi`, `files/`, `cache/`, `keys/`) e `rw-------` nos arquivos de chaves encapsuladas (bem como no fallback `master.key` no Linux).
+- **Streaming local autenticado com RFC 9562 UUID v7**: o `MediaStreamServer` do desktop (escutando estritamente em `127.0.0.1`) passa a exigir um token UUID v7 por stream validado em tempo constante (`MessageDigest.isEqual`), restringe requisições a `GET`/`HEAD` e omite o token dos logs. O `LocalStreamServer` e os geradores de ID na JVM também usam `UuidV7` com `SecureRandom`.
+- **Credenciais de proxy cifradas em repouso**: o `ProxyRepositoryImpl` cifra senhas de proxy e secrets MTProto (prefixo `enc1:` via `CredentialCipher`) antes de salvar no banco SQLite/Room local (mantendo compatibilidade de leitura com registros antigos em texto claro).
+- **Padrões de privacidade e zero polling de updates upstream**: `encryptFiles = true` (E2EE ativada por padrão), `linkPreviews = false` (evita enviar URLs salvas para o `GetLinkPreview` do Telegram) e `updateCheckEnabled = false` com `UpdateChecker` desabilitado por padrão (`releasesUrl = null`), eliminando requisições HTTP automáticas ao repositório upstream.
+- **Integridade da cadeia de build (SHA-256 do VLC)**: o `desktop/build.gradle.kts` valida o hash SHA-256 oficial dos binários do VLC `3.0.21` (`arm64.dmg` e `win64.zip`) antes de desempacotar e aborta o build em caso de divergência.
+- **Compatibilidade com o Android preservada**: mantém o marcador `#teledrive-storage`, o prefixo `TeleDrive`, `teledrive.folders.json` e `teledrive.keybackup` para que os mesmos arquivos possam ser acessados pelo app Android original.
 
 ## Recursos
 
@@ -100,20 +115,22 @@ Sua sessão e suas configurações ficam em `~/.local/share/TeleDrive`.
 
 ### macOS (Apple Silicon)
 
-Baixe `TeleDrive-<version>.dmg` na [página de releases](../../releases), abra-o
-e arraste o TeleDrive para Aplicativos. A build é só para Apple Silicon, porque
-a biblioteca nativa do Telegram que o TeleDrive usa não tem versão para Mac
-Intel.
+Baixe `GRamDiskπ-<version>.dmg` na [página de releases](../../releases) (ou gere
+localmente com `./gradlew :desktop:packageDmg`), abra-o e arraste o GRamDiskπ
+para Aplicativos. A build é só para Apple Silicon, porque a biblioteca nativa do
+Telegram utilizada não tem versão para Mac Intel.
 
 O app não é assinado com um Apple Developer ID, então o Gatekeeper o bloqueia na
 primeira execução. Remova a marca de quarentena uma vez e, a partir daí, ele abre
 normalmente:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/TeleDrive.app
+xattr -dr com.apple.quarantine /Applications/GRamDiskπ.app
 ```
 
-Sua sessão e suas configurações ficam em `~/Library/Application Support/TeleDrive`.
+Sua sessão e seus dados locais ficam em `~/Library/Application Support/GRamDiskPi`
+(com permissões `0700` exclusivas do usuário), enquanto a chave mestra de
+encapsulamento fica protegida no **Keychain de Login do macOS** (`com.gramdisk.pi.master-key`).
 
 A pré-visualização de mídia funciona de fábrica. Assim como na build do Windows,
 o app traz sua própria cópia do libVLC, então não há mais nada para instalar. Se
@@ -161,8 +178,8 @@ pessoa não afeta você.
 ## Primeiros passos
 
 ```bash
-git clone https://github.com/Mahmud0808/TeleDrive.git
-cd TeleDrive
+git clone https://github.com/chicoIA/GRamDiskPi.git
+cd GRamDiskPi
 ./gradlew :android:installDebug  # Android
 ./gradlew :desktop:run           # Windows, Linux and macOS desktop
 ```
@@ -175,7 +192,9 @@ Depois, no app:
    QR oferece o botão **Confirmar no Telegram**, então não é preciso escanear
    nada.
 3. Escolha as pastas para backup.
-4. Se quiser, ative **Criptografar envios** e defina uma frase de recuperação.
+4. A criptografia ponta a ponta (**Criptografar arquivos**) já vem ativada por
+   padrão no GRamDiskπ — crie uma frase de recuperação nas Configurações antes de
+   enviar arquivos sensíveis.
 
 As bibliotecas nativas do TDLib vêm pré-compiladas em todas as plataformas: o
 AAR de [`tdlibx/td`](https://github.com/tdlibx/td) via JitPack no Android e o
@@ -272,9 +291,10 @@ TDLib e tdlight.
 
 | Camada | O que é protegido |
 | --- | --- |
-| No dispositivo | Bancos de dados Room e TDLib selados com uma chave aleatória encapsulada pela plataforma (Android Keystore, Windows DPAPI ou uma chave em arquivo local no Linux e no macOS). Miniaturas e caches criptografados com AES-GCM por padrão. |
-| No Telegram | Com a criptografia ativada, o canal guarda apenas bytes selados, nomes de arquivo aleatórios, legendas criptografadas e uma árvore de pastas criptografada. |
-| Custódia das chaves | As chaves de conteúdo são aleatórias, encapsuladas pela chave mestra da plataforma e nunca saem do dispositivo sem encapsulamento. |
+| No dispositivo | Bancos de dados Room e TDLib, credenciais da API e segredos de proxy (`enc1:` no Room) selados com uma chave aleatória encapsulada pela plataforma (Keychain do macOS, Android Keystore, Windows DPAPI ou uma chave em arquivo local `0600` no Linux). Diretórios e arquivos de chaves encapsuladas usam permissões POSIX `0700`/`0600`. |
+| Streaming local | O `MediaStreamServer` e o `LocalStreamServer` vinculam-se apenas a `127.0.0.1` e exigem token RFC 9562 UUID v7 por stream validado em tempo constante. |
+| No Telegram | **E2EE ativada por padrão**: o canal guarda apenas bytes selados com AES-256-GCM, nomes de arquivo aleatórios, legendas criptografadas e uma árvore de pastas criptografada. Prévias de links e checagem automática de updates vêm desativadas por padrão. |
+| Custódia das chaves | As chaves de conteúdo são aleatórias, encapsuladas pela chave mestra da plataforma e nunca saem do dispositivo sem encapsulamento. No macOS, o logout zera a chave em memória e apaga o item do Keychain. |
 | Recuperação | A chave de conteúdo tem backup no seu canal, selada com sua frase de recuperação (PBKDF2, 310 mil iterações). Restaurá-la em um novo dispositivo desbloqueia tudo. |
 
 Quem lê o canal sem a sua chave descobre apenas a quantidade de arquivos, os
@@ -300,11 +320,10 @@ da dica.
 ## Testes
 
 ```bash
-./gradlew :shared:desktopTest :ui:desktopTest  # Crypto, key backup, sync, backup
-                                               # decisions, naming, view models
-./gradlew testDebugUnitTest                    # Android query building and DI graph
-./gradlew connectedDebugAndroidTest            # Room DAO behaviour on a device
-./gradlew :desktop:test                        # Desktop DI graph and platform seams
+./gradlew :shared:desktopTest :desktop:test    # Criptografia, Keychain, UUID v7, token de stream, proxy cifrado, sync e DI
+./gradlew :desktop:packageDmg                  # Valida SHA-256 do VLC e gera o .dmg arm64 para macOS
+./gradlew testDebugUnitTest                    # Construção de queries Android e grafo de DI
+./gradlew connectedDebugAndroidTest            # Comportamento do Room DAO em dispositivo
 ```
 
 ## Contribuindo
@@ -315,12 +334,12 @@ domain ou crypto de `shared/`.
 
 ## Licença
 
-[Apache License 2.0](LICENSE).
+[Apache License 2.0](LICENSE) — fork de [Mahmud0808/TeleDrive](https://github.com/Mahmud0808/TeleDrive).
 
 O TDLib é BSL-1.0. O wrapper Android pré-compilado (`tdlibx/td`) é Apache-2.0.
 
 ---
 
 <div align="center">
-<sub>O TeleDrive é um projeto independente, sem afiliação ou endosso do Telegram.</sub>
+<sub>O GRamDiskπ é um fork independente do TeleDrive, sem afiliação ou endosso do Telegram.</sub>
 </div>
