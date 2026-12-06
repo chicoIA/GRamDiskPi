@@ -6,7 +6,7 @@
 
 # GRamDiskπ
 
-Fork focado em segurança e privacidade (macOS-first) do [TeleDrive](https://github.com/Mahmud0808/TeleDrive) — faça backup e navegue pelos seus arquivos usando um canal privado do Telegram como armazenamento.
+Fork focado em segurança e privacidade para **macOS (Apple Silicon) e Windows (x64)** do [TeleDrive](https://github.com/Mahmud0808/TeleDrive) — faça backup e navegue pelos seus arquivos usando um canal privado do Telegram como armazenamento.
 
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#requisitos)
 [![Windows](https://img.shields.io/badge/Windows-10%2B-0078D4?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0wIDMuNDQ5IDkuNzUgMi4xdjkuNDUxSDB6bTEwLjk0OS0xLjUwMUwyNCAwdjExLjRIMTAuOTQ5ek0wIDEyLjZoOS43NXY5LjQ1MUwwIDIwLjY5OXptMTAuOTQ5IDBIMjRWMjRsLTEzLjA1MS0xLjgwMXoiLz48L3N2Zz4%3D)](#requisitos)
@@ -37,9 +37,9 @@ Fork focado em segurança e privacidade (macOS-first) do [TeleDrive](https://git
 ## Sobre
 
 O GRamDiskπ é um fork endurecido do [Mahmud0808/TeleDrive](https://github.com/Mahmud0808/TeleDrive),
-com foco inicial no **macOS (Apple Silicon)**, mantendo compatibilidade total de
-canal no Telegram (`#teledrive-storage` e prefixo de canal `TeleDrive`) com o app
-Android original.
+com foco em **macOS (Apple Silicon)** e **Windows (x64)**, mantendo
+compatibilidade total de canal no Telegram (`#teledrive-storage` e prefixo de
+canal `TeleDrive`) com o app Android original.
 
 Ele guarda seus arquivos em um canal privado do Telegram na sua própria conta.
 Não há servidor intermediário nem conta para criar fora do Telegram. O app
@@ -88,13 +88,37 @@ Em relação ao TeleDrive original, o GRamDiskπ adiciona as seguintes melhorias
 
 ### Windows
 
-Baixe `GRamDiskPi-<version>.msi` na [página de releases](../../releases)
-(compilado automaticamente no GitHub Actions com validação SHA-256 do
-`vlc-3.0.21-win64.zip`) e execute-o. Ele instala por usuário, sem pedir permissão
-de administrador, adiciona atalhos no menu Iniciar (`GRamDiskPi`) e na área de
-trabalho, e é desinstalado pelas Configurações do Windows. Sua sessão, índice e
-chaves protegidas via DPAPI ficam em `%APPDATA%\GRamDiskPi` (com downloads salvos
-em `Downloads\GRamDiskPi`) e sobrevivem a reinstalações.
+Baixe `GRamDiskPi-<version>.msi` e `SHA256SUMS.txt` na
+[página de releases](../../releases) (compilados e validados automaticamente via
+GitHub Actions em `windows-latest`). Antes de instalar, você pode conferir o
+hash do instalador no PowerShell:
+
+```powershell
+Get-FileHash .\GRamDiskPi-<version>.msi -Algorithm SHA256
+```
+
+Execute o instalador `.msi`. Como o instalador não é assinado com um certificado
+comercial Authenticode, o Windows Defender SmartScreen pode exibir um aviso na
+primeira execução — clique em **Mais informações** → **Executar assim mesmo** se
+confiar na build verificada deste repositório.
+
+- **Instalação por usuário:** não pede permissão de administrador, usa um
+  `upgradeUuid` próprio (não conflita com uma instalação existente do
+  TeleDrive), cria atalhos no menu Iniciar (`GRamDiskPi`) e na área de trabalho,
+  e pode ser desinstalado pelas Configurações do Windows.
+- **Caminhos e inicialização:** dados de sessão, índice local e chaves
+  protegidas via DPAPI ficam em `%APPDATA%\GRamDiskPi`; os downloads padrão vão
+  para `Downloads\GRamDiskPi`; a inicialização automática opcional registra a
+  chave `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (`GRamDiskPi`).
+- **Custódia de chaves (`DpapiCredentialCipher`):** as chaves locais e segredos
+  de API/proxy são selados com o DPAPI do Windows vinculado ao usuário conectado,
+  acrescido de entropia exclusiva do app (`com.gramdisk.pi.dpapi.v1`) e flag
+  `CRYPTPROTECT_UI_FORBIDDEN`.
+- **Reprodução de mídia:** inclui o `vlc-3.0.21-win64.zip` (validado contra o
+  SHA-256 oficial `a0b7ec02b50adf6417eed014fb8df50af39690505a4225b85b3dc2ed17d14843`
+  durante o build) e faz streaming local em `127.0.0.1` com token RFC 9562
+  UUID v7 por stream.
+- **Compilação local no Windows:** requer JDK 17/21 e WiX Toolset (`./gradlew :desktop:packageMsi`).
 
 ### Linux (x86_64)
 
@@ -325,11 +349,16 @@ da dica.
 ## Testes
 
 ```bash
-./gradlew :shared:desktopTest :desktop:test    # Criptografia, Keychain, UUID v7, token de stream, proxy cifrado, sync e DI
-./gradlew :desktop:packageDmg                  # Valida SHA-256 do VLC e gera o .dmg arm64 para macOS
+./gradlew :shared:desktopTest :desktop:test    # Criptografia, Keychain (macOS), DPAPI (Windows), UUID v7, token de stream, proxy cifrado, sync e DI
+./gradlew :desktop:packageDmg                  # Valida SHA-256 do VLC arm64 e gera o .dmg arm64 para macOS
+./gradlew :desktop:packageMsi                  # Valida SHA-256 do VLC win64 e gera o .msi x64 para Windows (no Windows com WiX)
 ./gradlew testDebugUnitTest                    # Construção de queries Android e grafo de DI
 ./gradlew connectedDebugAndroidTest            # Comportamento do Room DAO em dispositivo
 ```
+
+Os testes específicos de plataforma (`MacKeychainCredentialCipherTest` no macOS
+e `DpapiCredentialCipherTest` no Windows) são executados automaticamente no
+respectivo sistema operacional e ignorados nos demais hosts.
 
 ## Contribuindo
 

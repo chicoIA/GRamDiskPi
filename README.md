@@ -6,7 +6,7 @@
 
 # GRamDiskπ
 
-Security-hardened macOS-first fork of [TeleDrive](https://github.com/Mahmud0808/TeleDrive) — back up and browse your files using a private Telegram channel as storage.
+Security-hardened **macOS (Apple Silicon) & Windows (x64)** fork of [TeleDrive](https://github.com/Mahmud0808/TeleDrive) — back up and browse your files using a private Telegram channel as storage.
 
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#requirements)
 [![Windows](https://img.shields.io/badge/Windows-10%2B-0078D4?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0wIDMuNDQ5IDkuNzUgMi4xdjkuNDUxSDB6bTEwLjk0OS0xLjUwMUwyNCAwdjExLjRIMTAuOTQ5ek0wIDEyLjZoOS43NXY5LjQ1MUwwIDIwLjY5OXptMTAuOTQ5IDBIMjRWMjRsLTEzLjA1MS0xLjgwMXoiLz48L3N2Zz4%3D)](#requirements)
@@ -37,9 +37,9 @@ Security-hardened macOS-first fork of [TeleDrive](https://github.com/Mahmud0808/
 ## About
 
 GRamDiskπ is a security-hardened fork of [Mahmud0808/TeleDrive](https://github.com/Mahmud0808/TeleDrive),
-focused on **macOS (Apple Silicon)** first while keeping full Telegram channel
-compatibility (`#teledrive-storage` and the `TeleDrive` channel prefix) with the
-upstream Android app.
+focused on **macOS (Apple Silicon)** and **Windows (x64)** while keeping full
+Telegram channel compatibility (`#teledrive-storage` and the `TeleDrive` channel
+prefix) with the upstream Android app.
 
 It stores your files in a private Telegram channel on your own account. There is
 no third-party server and no account to create outside Telegram. The app keeps a
@@ -86,12 +86,37 @@ Compared to upstream TeleDrive, GRamDiskπ introduces the following security and
 
 ### Windows
 
-Download `GRamDiskPi-<version>.msi` from the [releases page](../../releases)
-(built and SHA-256 verified automatically via GitHub Actions with `vlc-3.0.21-win64.zip`)
-and run it. It installs per user with no admin prompt, adds Start menu (`GRamDiskPi`)
-and desktop shortcuts, and uninstalls from Windows Settings. Your session, local
-index, and DPAPI-wrapped keys live in `%APPDATA%\GRamDiskPi` (with downloads
-saved under `Downloads\GRamDiskPi`) and survive reinstalls.
+Download `GRamDiskPi-<version>.msi` and `SHA256SUMS.txt` from the
+[releases page](../../releases) (built and verified automatically via GitHub
+Actions on `windows-latest`). Before installing, you can verify the installer
+checksum in PowerShell:
+
+```powershell
+Get-FileHash .\GRamDiskPi-<version>.msi -Algorithm SHA256
+```
+
+Run the `.msi` installer. Because the installer is not signed with a commercial
+Authenticode certificate, Windows Defender SmartScreen may show a warning on
+first launch — click **More info** → **Run anyway** if you trust the verified
+build from this repository.
+
+- **Per-user install:** requires no administrator prompt, uses its own
+  `upgradeUuid` (does not conflict with an existing TeleDrive install), adds Start
+  menu (`GRamDiskPi`) and desktop shortcuts, and uninstalls cleanly from Windows
+  Settings.
+- **Paths & startup:** session data, local index, and DPAPI-wrapped keys are
+  stored in `%APPDATA%\GRamDiskPi`; default downloads go to
+  `Downloads\GRamDiskPi`; optional auto-start registers
+  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (`GRamDiskPi`).
+- **Key custody (`DpapiCredentialCipher`):** local wrapped keys and API/proxy
+  secrets are sealed with Windows DPAPI bound to your signed-in Windows user
+  plus application-specific entropy (`com.gramdisk.pi.dpapi.v1`) and
+  `CRYPTPROTECT_UI_FORBIDDEN`.
+- **Media playback:** bundles `vlc-3.0.21-win64.zip` (verified against its
+  official SHA-256 `a0b7ec02b50adf6417eed014fb8df50af39690505a4225b85b3dc2ed17d14843`
+  during build) and streams locally over `127.0.0.1` with a per-stream RFC 9562
+  UUID v7 token.
+- **Build locally on Windows:** requires JDK 17/21 and WiX Toolset (`./gradlew :desktop:packageMsi`).
 
 ### Linux (x86_64)
 
@@ -312,11 +337,16 @@ set a hint when you create it and keep the passphrase out of the hint.
 ## Testing
 
 ```bash
-./gradlew :shared:desktopTest :desktop:test    # Crypto, Keychain, UUID v7, stream auth, proxy encryption, sync, DI graph
-./gradlew :desktop:packageDmg                  # Verify VLC SHA-256 and package macOS arm64 .dmg
+./gradlew :shared:desktopTest :desktop:test    # Crypto, Keychain (macOS), DPAPI (Windows), UUID v7, stream auth, proxy encryption, sync, DI graph
+./gradlew :desktop:packageDmg                  # Verify VLC arm64 SHA-256 and package macOS arm64 .dmg
+./gradlew :desktop:packageMsi                  # Verify VLC win64 SHA-256 and package Windows x64 .msi (on Windows with WiX)
 ./gradlew testDebugUnitTest                    # Android query building and DI graph
 ./gradlew connectedDebugAndroidTest            # Room DAO behaviour on a device
 ```
+
+Platform-specific security tests (`MacKeychainCredentialCipherTest` on macOS and
+`DpapiCredentialCipherTest` on Windows) automatically run on their respective OS
+and are skipped on other hosts.
 
 ## Contributing
 
