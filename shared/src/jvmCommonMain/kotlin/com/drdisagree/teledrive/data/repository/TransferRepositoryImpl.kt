@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
-import java.util.UUID
+import com.drdisagree.teledrive.core.common.UuidV7
 
 class TransferRepositoryImpl(
     private val transferDao: TransferDao,
@@ -182,7 +182,7 @@ class TransferRepositoryImpl(
                 if (rejected != null) continue
                 fileDao.setBackupStateIfLocalOnly(entity.id, BackupState.QUEUED)
                 transfers += TransferEntity(
-                    id = UUID.randomUUID().toString(),
+                    id = UuidV7.generateString(),
                     type = type,
                     fileId = entity.id,
                     displayName = entity.name,
@@ -263,7 +263,7 @@ class TransferRepositoryImpl(
     ): AppResult<String> {
         val now = System.currentTimeMillis()
         val transfer = TransferEntity(
-            id = UUID.randomUUID().toString(),
+            id = UuidV7.generateString(),
             type = type,
             fileId = fileId,
             displayName = name,

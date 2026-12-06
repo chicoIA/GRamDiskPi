@@ -1,6 +1,7 @@
 package com.drdisagree.teledrive.core.media
 
 import com.drdisagree.teledrive.core.common.SafeLog
+import com.drdisagree.teledrive.core.common.UuidV7
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.InputStream
@@ -11,7 +12,6 @@ import java.net.Socket
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
-import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -42,7 +42,7 @@ class LocalStreamServer {
             server = it
             pool.execute { accept(it) }
         }
-        val token = UUID.randomUUID().toString().replace("-", "")
+        val token = UuidV7.generateCompact()
         streams[token] = LocalStream(source, mimeType.ifBlank { FALLBACK_MIME })
         order.addLast(token)
         while (order.size > MAX_STREAMS) order.removeFirst().let { streams.remove(it)?.close() }

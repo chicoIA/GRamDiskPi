@@ -125,7 +125,7 @@ class SplitReuploadCancelTest {
     }
 
     private fun executor(): TransferExecutor {
-        val settings = FakeSettings(UserPreferences(storageChatId = 1))
+        val settings = FakeSettings(UserPreferences(storageChatId = 1, encryptFiles = false))
         val codec = ManifestCodec(StreamCrypto(), unused())
         val telegram = object : TelegramClient by unused() {
             override suspend fun deleteMessages(chatId: Long, messageIds: List<Long>) {

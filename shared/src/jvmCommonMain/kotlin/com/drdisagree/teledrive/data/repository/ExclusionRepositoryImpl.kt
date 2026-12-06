@@ -11,7 +11,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import java.util.UUID
+import com.drdisagree.teledrive.core.common.UuidV7
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExclusionRepositoryImpl(
@@ -28,7 +28,7 @@ class ExclusionRepositoryImpl(
         if (exclusionDao.countByType(chatId, ExclusionType.HIDDEN) > 0) return
         exclusionDao.upsert(
             ExclusionEntity(
-                id = UUID.randomUUID().toString(),
+                id = UuidV7.generateString(),
                 chatId = chatId,
                 type = ExclusionType.HIDDEN,
                 value = HIDDEN_PREFIX,
@@ -44,7 +44,7 @@ class ExclusionRepositoryImpl(
 
     override suspend fun add(type: ExclusionType, value: String): Exclusion {
         val entity = ExclusionEntity(
-            id = UUID.randomUUID().toString(),
+            id = UuidV7.generateString(),
             chatId = activeChannel.id(),
             type = type,
             value = value.trim(),

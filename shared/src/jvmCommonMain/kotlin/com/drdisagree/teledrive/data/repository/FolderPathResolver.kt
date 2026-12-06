@@ -5,7 +5,7 @@ import com.drdisagree.teledrive.data.local.dao.FolderTombstoneDao
 import com.drdisagree.teledrive.data.local.entity.FolderEntity
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.UUID
+import com.drdisagree.teledrive.core.common.UuidV7
 
 /**
  * Creating missing segments is serialized so sync and uploads cannot race into duplicate folders.
@@ -74,7 +74,7 @@ class FolderPathResolver(
                     val now = System.currentTimeMillis()
                     val folder = FolderEntity(
                         id = reusableLeafId.takeIf { index == segments.lastIndex }
-                            ?: UUID.randomUUID().toString(),
+                            ?: UuidV7.generateString(),
                         chatId = owner,
                         parentId = parentId,
                         name = segment,

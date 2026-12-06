@@ -20,7 +20,7 @@ data class UserPreferences(
     val appLockEnabled: Boolean = false,
     val blockScreenCapture: Boolean = false,
     val autoLockTimeoutMinutes: Int = 5,
-    val encryptFiles: Boolean = false,
+    val encryptFiles: Boolean = true,
     val deleteAfterUpload: Boolean = false,
     val encryptThumbnails: Boolean = false,
     val keyBackupCreated: Boolean = false,
@@ -38,7 +38,7 @@ data class UserPreferences(
     val showHiddenFiles: Boolean = true,
     val showArchivedFiles: Boolean = true,
     val showRecentFiles: Boolean = true,
-    val linkPreviews: Boolean = true,
+    val linkPreviews: Boolean = false,
     val textPreviewScale: Float = 1f,
 
     val sortField: FileSortField = FileSortField.NAME,
@@ -59,7 +59,7 @@ data class UserPreferences(
     val allowMeteredTransfers: Boolean = true,
     val debugLogging: Boolean = false,
 
-    val updateCheckEnabled: Boolean = true,
+    val updateCheckEnabled: Boolean = false,
     val lastUpdateCheckAt: Long = 0L,
     val notifiedUpdateVersion: String = "",
     val skippedUpdateVersion: String = "",

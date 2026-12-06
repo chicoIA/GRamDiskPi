@@ -50,7 +50,7 @@ import java.io.File
 import java.net.URI
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.UUID
+import com.drdisagree.teledrive.core.common.UuidV7
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -285,7 +285,7 @@ class FileRepositoryImpl(
         }
         val now = System.currentTimeMillis()
         val folder = FolderEntity(
-            id = UUID.randomUUID().toString(),
+            id = UuidV7.generateString(),
             chatId = activeChannel.id(),
             parentId = parentId,
             name = sanitized,
@@ -366,7 +366,7 @@ class FileRepositoryImpl(
             }
             val now = System.currentTimeMillis()
             val copy = source.copy(
-                id = UUID.randomUUID().toString(),
+                id = UuidV7.generateString(),
                 folderId = targetFolderId,
                 name = name,
                 chatId = null,
@@ -577,7 +577,7 @@ class FileRepositoryImpl(
         val now = System.currentTimeMillis()
         val capturedAt = mediaMetadataExtractor.extract(source, mime).capturedAt
         val entity = FileEntity(
-            id = UUID.randomUUID().toString(),
+            id = UuidV7.generateString(),
             chatId = activeChannel.id(),
             folderId = folderId,
             name = name,

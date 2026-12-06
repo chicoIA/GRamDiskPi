@@ -3,6 +3,7 @@ package com.drdisagree.teledrive.data.repository
 import com.drdisagree.teledrive.core.common.AppError
 import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.core.common.SafeLog
+import com.drdisagree.teledrive.core.crypto.CredentialCipher
 import com.drdisagree.teledrive.core.proxy.ProxyProbe
 import com.drdisagree.teledrive.core.proxy.ProxyProbeResult
 import com.drdisagree.teledrive.core.telegram.TelegramClient
@@ -13,6 +14,7 @@ import com.drdisagree.teledrive.data.local.entity.ProxyEntity
 import com.drdisagree.teledrive.domain.model.ProxyServer
 import com.drdisagree.teledrive.domain.repository.ProxyRepository
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
+import kotlin.io.encoding.Base64
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -26,7 +28,8 @@ class ProxyRepositoryImpl(
     private val proxyDao: ProxyDao,
     private val settingsRepository: SettingsRepository,
     private val telegramClient: TelegramClient,
-    private val proxyProbe: ProxyProbe
+    private val proxyProbe: ProxyProbe,
+    private val credentialCipher: CredentialCipher
 ) : ProxyRepository {
 
     override fun observeProxies(): Flow<List<ProxyServer>> = combine(
@@ -145,8 +148,8 @@ class ProxyRepositoryImpl(
         host = host,
         port = port,
         username = username,
-        password = password,
-        secret = secret,
+        password = unsealSecret(password),
+        secret = unsealSecret(secret),
         isActive = isActive
     )
 
@@ -157,10 +160,26 @@ class ProxyRepositoryImpl(
         host = host,
         port = port,
         username = username?.takeIf { it.isNotBlank() },
-        password = password?.takeIf { it.isNotBlank() },
-        secret = secret?.takeIf { it.isNotBlank() },
+        password = sealSecret(password),
+        secret = sealSecret(secret),
         addedAt = System.currentTimeMillis()
     )
+
+    private fun sealSecret(raw: String?): String? {
+        val clean = raw?.takeIf { it.isNotBlank() } ?: return null
+        return ENCRYPTED_PREFIX + Base64.encode(credentialCipher.encrypt(clean.encodeToByteArray()))
+    }
+
+    private fun unsealSecret(stored: String?): String? {
+        val value = stored?.takeIf { it.isNotBlank() } ?: return null
+        if (!value.startsWith(ENCRYPTED_PREFIX)) return value
+        return runCatching {
+            credentialCipher.decrypt(Base64.decode(value.removePrefix(ENCRYPTED_PREFIX)))
+                .decodeToString()
+        }.onFailure {
+            SafeLog.w(TAG, "Stored proxy secret could not be decrypted")
+        }.getOrNull()
+    }
 
     private fun ProxyServer.toTelegram() = TelegramProxy(
         type = type,
@@ -174,5 +193,6 @@ class ProxyRepositoryImpl(
     private companion object {
         const val TAG = "ProxyRepository"
         const val UNAUTHORIZED = 401
+        const val ENCRYPTED_PREFIX = "enc1:"
     }
 }

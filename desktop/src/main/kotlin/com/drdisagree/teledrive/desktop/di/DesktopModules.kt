@@ -73,6 +73,8 @@ import com.drdisagree.teledrive.desktop.BuildInfo
 import com.drdisagree.teledrive.desktop.DesktopPlatformCapabilities
 import com.drdisagree.teledrive.desktop.crypto.DpapiCredentialCipher
 import com.drdisagree.teledrive.desktop.crypto.LocalKeyCredentialCipher
+import com.drdisagree.teledrive.desktop.crypto.MacKeychainCredentialCipher
+import com.drdisagree.teledrive.desktop.crypto.MacOsSecurityKeychainStore
 import com.drdisagree.teledrive.desktop.data.DesktopLocalDataWiper
 import com.drdisagree.teledrive.desktop.files.DesktopDownloadWriter
 import com.drdisagree.teledrive.desktop.files.DesktopFileImporter
@@ -124,7 +126,11 @@ val desktopModule = module {
     singleOf(::DesktopStoragePaths) bind AppStoragePaths::class
     single<CredentialCipher> {
         val os = System.getProperty("os.name").orEmpty().lowercase()
-        if (os.contains("win")) DpapiCredentialCipher() else LocalKeyCredentialCipher(get())
+        when {
+            os.contains("win") -> DpapiCredentialCipher()
+            os.contains("mac") -> MacKeychainCredentialCipher(MacOsSecurityKeychainStore())
+            else -> LocalKeyCredentialCipher(get())
+        }
     }
     singleOf(::FileWrappedKeyRepository) bind WrappedKeyRepository::class
     singleOf(::TdlibDatabaseKeyProviderImpl) bind TdlibDatabaseKeyProvider::class

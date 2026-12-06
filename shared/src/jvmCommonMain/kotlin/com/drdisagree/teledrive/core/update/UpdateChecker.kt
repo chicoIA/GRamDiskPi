@@ -12,13 +12,15 @@ import java.net.URL
  * page.
  */
 class UpdateChecker(
-    private val currentVersion: String
+    private val currentVersion: String,
+    private val releasesUrl: String? = null
 ) {
 
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun newerRelease(): AppRelease? = withContext(Dispatchers.IO) {
-        val payload = runCatching { fetchLatest() }
+        val url = releasesUrl?.takeIf { it.isNotBlank() } ?: return@withContext null
+        val payload = runCatching { fetchLatest(url) }
             .onFailure { SafeLog.w(TAG, "Update check failed", it) }
             .getOrNull()
             ?: return@withContext null
@@ -38,8 +40,8 @@ class UpdateChecker(
         )
     }
 
-    private fun fetchLatest(): String {
-        val connection = (URL(RELEASES_URL).openConnection() as HttpURLConnection).apply {
+    private fun fetchLatest(url: String): String {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = TIMEOUT_MS
             readTimeout = TIMEOUT_MS
@@ -74,9 +76,7 @@ class UpdateChecker(
 
     private companion object {
         const val TAG = "UpdateChecker"
-        const val RELEASES_URL =
-            "https://api.github.com/repos/Mahmud0808/TeleDrive/releases/latest"
-        const val USER_AGENT = "TeleDrive"
+        const val USER_AGENT = "GRamDiskPi"
         const val TIMEOUT_MS = 15_000
     }
 }

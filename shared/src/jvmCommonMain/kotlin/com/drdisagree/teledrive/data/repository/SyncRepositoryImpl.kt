@@ -31,7 +31,7 @@ import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import com.drdisagree.teledrive.domain.repository.SyncRepository
 import com.drdisagree.teledrive.domain.repository.SyncStats
 import java.io.File
-import java.util.UUID
+import com.drdisagree.teledrive.core.common.UuidV7
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -529,7 +529,7 @@ class SyncRepositoryImpl(
             else -> manifest?.trashedAt ?: folderTrashedAt ?: existing?.trashedAt
         }
         val entity = FileEntity(
-            id = manifest?.fileId ?: existing?.id ?: UUID.randomUUID().toString(),
+            id = manifest?.fileId ?: existing?.id ?: UuidV7.generateString(),
             folderId = if (trashedAt != null) null else folderId,
             name = name,
             sizeBytes = manifest?.sizeBytes ?: document.sizeBytes,

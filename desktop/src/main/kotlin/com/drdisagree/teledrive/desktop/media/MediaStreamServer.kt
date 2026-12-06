@@ -1,12 +1,15 @@
 package com.drdisagree.teledrive.desktop.media
 
 import com.drdisagree.teledrive.core.common.SafeLog
+import com.drdisagree.teledrive.core.common.UuidV7
 import com.drdisagree.teledrive.core.media.MediaByteSource
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
+import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
@@ -32,11 +35,12 @@ class MediaStreamServer {
             server = it
         }
         active?.shutdown()
-        active = ActiveStream(factory(), fileMimeType.ifBlank { FALLBACK_MIME })
+        val token = UuidV7.generateCompact()
+        active = ActiveStream(factory(), fileMimeType.ifBlank { FALLBACK_MIME }, token)
         val encodedName = URLEncoder.encode(fileName, StandardCharsets.UTF_8)
             .replace("+", "%20")
-        val url = "http://$LOOPBACK:${running.address.port}$CONTEXT/$encodedName"
-        SafeLog.d(TAG, "serving $fileName as $url")
+        val url = "http://$LOOPBACK:${running.address.port}$CONTEXT/$token/$encodedName"
+        SafeLog.d(TAG, "serving $fileName on port ${running.address.port}")
         return url
     }
 
@@ -49,8 +53,14 @@ class MediaStreamServer {
     }
 
     private fun handle(exchange: HttpExchange) {
+        val method = exchange.requestMethod
+        if (!method.equals("GET", ignoreCase = true) && !method.equals("HEAD", ignoreCase = true)) {
+            exchange.sendResponseHeaders(405, -1)
+            exchange.close()
+            return
+        }
         val stream = synchronized(this) { active }
-        if (stream == null || stream.closed) {
+        if (stream == null || stream.closed || !hasValidToken(exchange, stream.token)) {
             exchange.sendResponseHeaders(404, -1)
             exchange.close()
             return
@@ -60,6 +70,21 @@ class MediaStreamServer {
                 SafeLog.d(TAG, "stream connection ended: ${it::class.simpleName} ${it.message}")
             }
         exchange.close()
+    }
+
+    private fun hasValidToken(exchange: HttpExchange, expectedToken: String): Boolean {
+        val rawPath = exchange.requestURI.rawPath ?: return false
+        val prefix = "$CONTEXT/"
+        if (!rawPath.startsWith(prefix)) return false
+        val rawToken = rawPath.removePrefix(prefix).substringBefore('/')
+        if (rawToken.isEmpty()) return false
+        val candidate = runCatching {
+            URLDecoder.decode(rawToken, StandardCharsets.UTF_8.name())
+        }.getOrNull() ?: return false
+        return MessageDigest.isEqual(
+            candidate.toByteArray(StandardCharsets.UTF_8),
+            expectedToken.toByteArray(StandardCharsets.UTF_8)
+        )
     }
 
     private fun respond(exchange: HttpExchange, stream: ActiveStream) {

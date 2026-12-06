@@ -143,7 +143,7 @@ import com.drdisagree.teledrive.resources.proxy_type_mtproto
 import com.drdisagree.teledrive.resources.proxy_type_socks5
 import com.drdisagree.teledrive.resources.proxy_unreachable
 import com.drdisagree.teledrive.resources.proxy_username_optional
-import java.util.UUID
+import com.drdisagree.teledrive.core.common.UuidV7
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -687,7 +687,7 @@ private fun ProxyEditorSheet(
                         onClick = {
                             onSave(
                                 ProxyServer(
-                                    id = original?.id ?: UUID.randomUUID().toString(),
+                                    id = original?.id ?: UuidV7.generateString(),
                                     label = label.trim().ifBlank { host.trim() },
                                     type = type,
                                     host = host.trim(),

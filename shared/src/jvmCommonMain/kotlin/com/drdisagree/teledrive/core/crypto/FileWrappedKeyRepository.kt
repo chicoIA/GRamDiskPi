@@ -2,6 +2,7 @@ package com.drdisagree.teledrive.core.crypto
 
 import com.drdisagree.teledrive.core.common.SafeLog
 import com.drdisagree.teledrive.core.files.AppStoragePaths
+import com.drdisagree.teledrive.core.files.PosixPermissions
 import java.io.File
 import java.security.SecureRandom
 
@@ -35,7 +36,9 @@ class FileWrappedKeyRepository(
         }
         val fresh = ByteArray(sizeBytes).also(secureRandom::nextBytes)
         file.parentFile?.mkdirs()
+        PosixPermissions.restrictDirectory(file.parentFile)
         file.writeBytes(cipher.encrypt(fresh))
+        PosixPermissions.restrictFile(file)
         cache[name] = fresh
         return fresh
     }
@@ -77,7 +80,9 @@ class FileWrappedKeyRepository(
     override fun store(name: String, key: ByteArray) {
         val file = keyFile(name)
         file.parentFile?.mkdirs()
+        PosixPermissions.restrictDirectory(file.parentFile)
         file.writeBytes(cipher.encrypt(key))
+        PosixPermissions.restrictFile(file)
         cache[name] = key
     }
 

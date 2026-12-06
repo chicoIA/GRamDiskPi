@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
-import java.util.UUID
+import com.drdisagree.teledrive.core.common.UuidV7
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -264,7 +264,7 @@ class TransferExecutor(
                         if (transfer.type == TransferType.BACKUP) {
                             backupDao.upsertRecord(
                                 BackupRecordEntity(
-                                    id = UUID.randomUUID().toString(),
+                                    id = UuidV7.generateString(),
                                     sourcePath = localPath,
                                     fileId = entity.id,
                                     sizeBytes = uploadSize,
@@ -400,7 +400,7 @@ class TransferExecutor(
                             if (transfer.type == TransferType.BACKUP) {
                                 backupDao.upsertRecord(
                                     BackupRecordEntity(
-                                        id = UUID.randomUUID().toString(),
+                                        id = UuidV7.generateString(),
                                         sourcePath = localPath,
                                         fileId = entity.id,
                                         sizeBytes = manifest.sizeBytes,

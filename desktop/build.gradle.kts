@@ -1,4 +1,5 @@
 import java.net.URI
+import java.security.MessageDigest
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -74,6 +75,7 @@ if (System.getProperty("os.name").lowercase().contains("win")) {
         group = "build"
         val zipFile = vlcZip
         val archiveName = "vlc-$vlcVersion-win64.zip"
+        val expectedSha256 = "a0b7ec02b50adf6417eed014fb8df50af39690505a4225b85b3dc2ed17d14843"
         val attempts = 3
         val connectTimeoutMs = 30_000
         val readTimeoutMs = 120_000
@@ -84,8 +86,24 @@ if (System.getProperty("os.name").lowercase().contains("win")) {
         )
         outputs.file(zipFile)
         doLast {
+            fun sha256(f: File): String {
+                val digest = MessageDigest.getInstance("SHA-256")
+                f.inputStream().use { input ->
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        digest.update(buffer, 0, read)
+                    }
+                }
+                return digest.digest().joinToString("") { "%02x".format(it) }
+            }
             val target = zipFile.get().asFile
-            if (target.length() > 0) return@doLast
+            if (target.length() > 0) {
+                if (sha256(target) == expectedSha256) return@doLast
+                logger.warn("Cached $archiveName failed SHA-256 check; re-downloading")
+                target.delete()
+            }
             target.parentFile.mkdirs()
 
             var lastFailure: Exception? = null
@@ -99,7 +117,16 @@ if (System.getProperty("os.name").lowercase().contains("win")) {
                         connection.getInputStream().use { input ->
                             target.outputStream().use { output -> input.copyTo(output) }
                         }
-                        if (target.length() > 0) return@doLast
+                        if (target.length() > 0) {
+                            val actual = sha256(target)
+                            if (actual != expectedSha256) {
+                                target.delete()
+                                throw GradleException(
+                                    "SHA-256 mismatch for $archiveName: expected $expectedSha256, got $actual"
+                                )
+                            }
+                            return@doLast
+                        }
                     } catch (e: Exception) {
                         lastFailure = e
                         logger.warn("VLC download from $mirror failed: ${e.message}")
@@ -152,6 +179,7 @@ if (System.getProperty("os.name").lowercase().contains("mac")) {
         group = "build"
         val target = vlcDmg
         val archiveName = "vlc-$vlcVersion-arm64.dmg"
+        val expectedSha256 = "15dd65bf6489da9ec6a67f5585c74c40a58993acff41a82958a916dd74178044"
         val attempts = 3
         val connectTimeoutMs = 30_000
         val readTimeoutMs = 120_000
@@ -162,8 +190,24 @@ if (System.getProperty("os.name").lowercase().contains("mac")) {
         )
         outputs.file(target)
         doLast {
+            fun sha256(f: File): String {
+                val digest = MessageDigest.getInstance("SHA-256")
+                f.inputStream().use { input ->
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        digest.update(buffer, 0, read)
+                    }
+                }
+                return digest.digest().joinToString("") { "%02x".format(it) }
+            }
             val file = target.get().asFile
-            if (file.length() > 0) return@doLast
+            if (file.length() > 0) {
+                if (sha256(file) == expectedSha256) return@doLast
+                logger.warn("Cached $archiveName failed SHA-256 check; re-downloading")
+                file.delete()
+            }
             file.parentFile.mkdirs()
 
             var lastFailure: Exception? = null
@@ -177,7 +221,16 @@ if (System.getProperty("os.name").lowercase().contains("mac")) {
                         connection.getInputStream().use { input ->
                             file.outputStream().use { output -> input.copyTo(output) }
                         }
-                        if (file.length() > 0) return@doLast
+                        if (file.length() > 0) {
+                            val actual = sha256(file)
+                            if (actual != expectedSha256) {
+                                file.delete()
+                                throw GradleException(
+                                    "SHA-256 mismatch for $archiveName: expected $expectedSha256, got $actual"
+                                )
+                            }
+                            return@doLast
+                        }
                     } catch (e: Exception) {
                         lastFailure = e
                         logger.warn("VLC download from $mirror failed: ${e.message}")
@@ -199,23 +252,27 @@ if (System.getProperty("os.name").lowercase().contains("mac")) {
         notCompatibleWithConfigurationCache("runs hdiutil from a doLast closure")
         val dmg = vlcDmg
         val outDir = layout.buildDirectory.dir("appResources/macos-arm64/vlc")
-        val mountDir = layout.buildDirectory.dir("vlc/mount")
+        val mountDir = File(System.getProperty("java.io.tmpdir"), "gramdisk-vlc-mount")
         inputs.file(dmg)
         outputs.dir(outDir)
         doLast {
+            fun runHdiutil(vararg args: String) {
+                val proc = ProcessBuilder(*args).inheritIO().start()
+                val exit = proc.waitFor()
+                check(exit == 0) { "${args.joinToString(" ")} failed with exit code $exit" }
+            }
+
             val out = outDir.get().asFile
-            val mount = mountDir.get().asFile
+            val mount = mountDir
             out.deleteRecursively()
             out.mkdirs()
             mount.deleteRecursively()
             mount.mkdirs()
 
-            providers.exec {
-                commandLine(
-                    "hdiutil", "attach", dmg.get().asFile.absolutePath,
-                    "-nobrowse", "-readonly", "-mountpoint", mount.absolutePath
-                )
-            }.result.get()
+            runHdiutil(
+                "hdiutil", "attach", dmg.get().asFile.absolutePath,
+                "-nobrowse", "-readonly", "-mountpoint", mount.absolutePath
+            )
             try {
                 val payload = File(mount, "VLC.app/Contents/MacOS")
                 check(File(payload, "lib/libvlc.dylib").exists()) {
@@ -240,9 +297,7 @@ if (System.getProperty("os.name").lowercase().contains("mac")) {
                         source.copyTo(destination, overwrite = true)
                     }
             } finally {
-                providers.exec {
-                    commandLine("hdiutil", "detach", mount.absolutePath, "-quiet")
-                }.result.get()
+                runHdiutil("hdiutil", "detach", mount.absolutePath, "-quiet")
             }
         }
     }
@@ -279,12 +334,12 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Dmg)
             appResourcesRootDir.set(layout.buildDirectory.dir("appResources"))
-            packageName = if (ciBuild) "TeleDrive CI" else "TeleDrive"
+            packageName = if (ciBuild) "GRamDiskπ CI" else "GRamDiskπ"
             packageVersion = libs.versions.appVersion.get()
                 .split(".")
                 .let { parts -> (parts + List(3) { "0" }).take(3) }
                 .joinToString(".")
-            description = "Private cloud storage on your own Telegram channel"
+            description = "Hardened private cloud storage on your own Telegram channel"
             modules(
                 "java.instrument",
                 "jdk.accessibility",
@@ -294,7 +349,7 @@ compose.desktop {
                 "jdk.httpserver",
                 "jdk.unsupported"
             )
-            vendor = "DrDisagree"
+            vendor = "GRamDiskπ"
             licenseFile.set(rootProject.file("LICENSE"))
 
             windows {
@@ -321,7 +376,7 @@ compose.desktop {
 
             macOS {
                 iconFile.set(project.file("icons/TeleDrive.icns"))
-                bundleID = "com.drdisagree.teledrive"
+                bundleID = "com.gramdisk.pi"
             }
         }
     }

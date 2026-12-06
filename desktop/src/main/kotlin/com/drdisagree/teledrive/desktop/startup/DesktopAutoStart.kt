@@ -78,7 +78,7 @@ class DesktopAutoStart {
             """
             [Desktop Entry]
             Type=Application
-            Name=TeleDrive
+            Name=GRamDiskπ
             Exec="${path.replace("\"", "\\\"")}" $BACKGROUND_ARG
             X-GNOME-Autostart-enabled=true
             """.trimIndent() + "\n"
@@ -95,8 +95,8 @@ class DesktopAutoStart {
         private const val TAG = "DesktopAutoStart"
         private const val APP_PATH_PROPERTY = "jpackage.app-path"
         private const val RUN_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Run"
-        private const val ENTRY_NAME = "TeleDrive"
-        private const val MAC_LABEL = "com.drdisagree.teledrive"
-        private const val LINUX_ENTRY = "teledrive.desktop"
+        private const val ENTRY_NAME = "GRamDiskPi"
+        private const val MAC_LABEL = "com.gramdisk.pi"
+        private const val LINUX_ENTRY = "gramdiskpi.desktop"
     }
 }

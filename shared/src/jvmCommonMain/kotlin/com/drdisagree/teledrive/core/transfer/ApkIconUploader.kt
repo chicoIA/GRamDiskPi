@@ -11,7 +11,7 @@ import com.drdisagree.teledrive.core.telegram.TelegramUploadEvent
 import com.drdisagree.teledrive.data.local.entity.FileEntity
 import kotlinx.coroutines.flow.first
 import java.io.File
-import java.util.UUID
+import com.drdisagree.teledrive.core.common.UuidV7
 
 class ApkIconUploader(
     private val telegramClient: TelegramClient,
@@ -43,7 +43,7 @@ class ApkIconUploader(
                 ?: return null
 
             val encryptedBytes = streamCrypto.encryptBytes(key, rawIconBytes)
-            val randomName = "${UUID.randomUUID()}.tde"
+            val randomName = "${UuidV7.generateString()}.tde"
             val staging = File(stagingDir(), randomName)
             staging.writeBytes(encryptedBytes)
             stagingIconFile = staging
@@ -52,7 +52,7 @@ class ApkIconUploader(
             iconMimeType = "application/octet-stream"
         } else {
             iconUploadPath = rawIconPath
-            iconFileName = "${UUID.randomUUID()}.jpg"
+            iconFileName = "${UuidV7.generateString()}.jpg"
             iconMimeType = "image/jpeg"
         }
 

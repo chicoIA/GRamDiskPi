@@ -2,6 +2,7 @@ package com.drdisagree.teledrive.desktop.crypto
 
 import com.drdisagree.teledrive.core.crypto.CredentialCipher
 import com.drdisagree.teledrive.core.files.AppStoragePaths
+import com.drdisagree.teledrive.core.files.PosixPermissions
 import java.io.File
 import java.nio.ByteBuffer
 import java.security.SecureRandom
@@ -32,7 +33,9 @@ class LocalKeyCredentialCipher(
         if (stored != null && stored.size == KEY_SIZE) return stored
         val fresh = ByteArray(KEY_SIZE).also(random::nextBytes)
         keyFile.parentFile?.mkdirs()
+        PosixPermissions.restrictDirectory(keyFile.parentFile)
         keyFile.writeBytes(fresh)
+        PosixPermissions.restrictFile(keyFile)
         return fresh
     }
 

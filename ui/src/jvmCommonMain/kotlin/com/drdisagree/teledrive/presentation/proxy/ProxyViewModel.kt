@@ -29,7 +29,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.UUID
+import com.drdisagree.teledrive.core.common.UuidV7
 import kotlin.time.Duration.Companion.milliseconds
 
 class ProxyViewModel(
@@ -127,7 +127,7 @@ class ProxyViewModel(
     }
 
     private fun TelegramProxy.toServer() = ProxyServer(
-        id = UUID.randomUUID().toString(),
+        id = UuidV7.generateString(),
         label = host,
         type = type,
         host = host,

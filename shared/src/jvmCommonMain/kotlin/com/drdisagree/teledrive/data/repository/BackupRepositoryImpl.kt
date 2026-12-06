@@ -35,7 +35,7 @@ import com.drdisagree.teledrive.domain.usecase.DecideBackupActionUseCase
 import com.drdisagree.teledrive.domain.usecase.ExclusionCandidate
 import com.drdisagree.teledrive.domain.usecase.ExistingBackupRecord
 import java.io.File
-import java.util.UUID
+import com.drdisagree.teledrive.core.common.UuidV7
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -166,7 +166,7 @@ class BackupRepositoryImpl(
         }
 
         val session = BackupSessionEntity(
-            id = UUID.randomUUID().toString(),
+            id = UuidV7.generateString(),
             trigger = trigger,
             status = BackupSessionStatus.RUNNING,
             totalFiles = toBackup.size,
@@ -241,7 +241,7 @@ class BackupRepositoryImpl(
     ) {
         backupDao.upsertRecord(
             BackupRecordEntity(
-                id = UUID.randomUUID().toString(),
+                id = UuidV7.generateString(),
                 sourcePath = candidate.absolutePath,
                 fileId = fileId,
                 sizeBytes = candidate.length(),
@@ -307,7 +307,7 @@ class BackupRepositoryImpl(
         val media = mediaMetadataExtractor.extract(source, mime)
         val now = System.currentTimeMillis()
         val entity = FileEntity(
-            id = UUID.randomUUID().toString(),
+            id = UuidV7.generateString(),
             chatId = chatId,
             folderId = folderId,
             name = fileDao.freeNameIn(folderId, source.name),
