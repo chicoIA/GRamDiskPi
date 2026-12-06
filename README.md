@@ -17,6 +17,8 @@ Security-hardened macOS-first fork of [TeleDrive](https://github.com/Mahmud0808/
 [![Release](https://img.shields.io/github/v/release/chicoIA/GRamDiskPi?style=for-the-badge&logo=github&logoColor=white&color=1F883D)](https://github.com/chicoIA/GRamDiskPi/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/chicoIA/GRamDiskPi/total?style=for-the-badge&logo=github&logoColor=white&color=D97706)](https://github.com/chicoIA/GRamDiskPi/releases)
 [![License](https://img.shields.io/badge/license-Apache%202.0-6750A4?style=for-the-badge&logo=apache&logoColor=white)](LICENSE)
+<br><br>
+<a href="#support-via-pix"><img src="https://img.shields.io/badge/☕_Buy_me_a_coffee_via_Pix-32BCAD?style=for-the-badge" alt="Support via Pix" /></a>
 </div>
 
 ---
@@ -28,7 +30,7 @@ Security-hardened macOS-first fork of [TeleDrive](https://github.com/Mahmud0808/
 - [Requirements](#requirements) · [Getting started](#getting-started) · [Packaging the desktop app](#packaging-the-desktop-app)
 - [Bringing existing files in](#bringing-existing-files-in) · [Good to know](#good-to-know)
 - [Architecture](#architecture) · [Security model](#security-model) · [Testing](#testing)
-- [Contributing](#contributing) · [License](#license)
+- [Contributing](#contributing) · [Support via Pix](#support-via-pix) · [License](#license)
 
 ---
 
@@ -318,6 +320,16 @@ set a hint when you create it and keep the passphrase out of the hint.
 Issues and pull requests are welcome. Keep the dependency rule intact, match the
 surrounding code style, and add tests for changes in the domain or crypto
 packages of `shared/`.
+
+## Support via Pix
+
+If **GRamDiskπ** helps you and you'd like to buy me a coffee via **Pix** (Brazil):
+
+1. Open your banking app and go to **Pix → Transferir / Pagar com chave Pix**.
+2. Choose one of the Pix keys below:
+   - **Phone (Telefone):** `94991338410`
+   - **E-mail:** `f.cleyson.braz@gmail.com`
+3. Enter any amount and confirm. Thank you for supporting the project!
 
 ## License
 
