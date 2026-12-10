@@ -322,10 +322,16 @@ val debVersion = libs.versions.appVersion.get()
 // Override per build with -PdebMaintainer=email@example.com. jpackage renders it
 // as "<vendor> <value>", so pass a bare email here.
 val debMaintainerValue = providers.gradleProperty("debMaintainer")
-    .orElse("mhofficial2020@gmail.com")
+    .orElse("f.cleyson.braz@gmail.com")
 
 val ciBuild = providers.gradleProperty("ciBuild").isPresent
-val isWindows = System.getProperty("os.name").lowercase().contains("win")
+val isMac = System.getProperty("os.name").lowercase().contains("mac")
+val appPackageName = when {
+    !isMac && ciBuild -> "GRamDiskPi CI"
+    !isMac -> "GRamDiskPi"
+    ciBuild -> "GRamDiskπ CI"
+    else -> "GRamDiskπ"
+}
 
 compose.desktop {
     application {
@@ -335,12 +341,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Dmg)
             appResourcesRootDir.set(layout.buildDirectory.dir("appResources"))
-            packageName = when {
-                isWindows && ciBuild -> "GRamDiskPi CI"
-                isWindows -> "GRamDiskPi"
-                ciBuild -> "GRamDiskπ CI"
-                else -> "GRamDiskπ"
-            }
+            packageName = appPackageName
             packageVersion = libs.versions.appVersion.get()
                 .split(".")
                 .let { parts -> (parts + List(3) { "0" }).take(3) }
@@ -355,7 +356,7 @@ compose.desktop {
                 "jdk.httpserver",
                 "jdk.unsupported"
             )
-            vendor = if (isWindows) "GRamDiskPi" else "GRamDiskπ"
+            vendor = if (isMac) "GRamDiskπ" else "GRamDiskPi"
             licenseFile.set(rootProject.file("LICENSE"))
 
             windows {
@@ -374,7 +375,7 @@ compose.desktop {
             linux {
                 iconFile.set(project.file("icons/TeleDrive.png"))
                 shortcut = true
-                packageName = "teledrive"
+                packageName = "gramdiskpi"
                 appCategory = "Network"
                 menuGroup = "Network"
                 debMaintainer = debMaintainerValue.get()
@@ -394,6 +395,7 @@ val DEB_DEPENDS = listOf(
     "libstdc++6",
     "libgcc-s1",
     "libc6",
+    "libsecret-tools",
     "libvlc5",
     "vlc-plugin-base",
     "vlc-plugin-video-output"
@@ -411,39 +413,45 @@ val packageDebUser = tasks.register("packageDebUser") {
     group = "distribution"
     dependsOn("createDistributable")
     notCompatibleWithConfigurationCache("runs jpackage and dpkg-deb from a doLast closure")
-    val appImage = layout.buildDirectory.dir("compose/binaries/main/app/TeleDrive")
+    val appImage = layout.buildDirectory.dir("compose/binaries/main/app/$appPackageName")
     val destDir = layout.buildDirectory.dir("deb")
     val workDir = layout.buildDirectory.dir("debwork")
     val javaHome = providers.gradleProperty("desktopJavaHome").orNull
     val jpackage = javaHome?.let { File(it, "bin/jpackage") }
         ?: File(System.getProperty("java.home"), "bin/jpackage")
-    val debFile = destDir.map { it.file("teledrive_${debVersion}_amd64.deb") }
+    val debFile = destDir.map { it.file("gramdiskpi_${debVersion}_amd64.deb") }
     inputs.dir(appImage)
     outputs.file(debFile)
     doLast {
-        providers.exec {
-            commandLine(
-                jpackage.absolutePath,
-                "--type", "deb",
-                "--app-image", appImage.get().asFile.absolutePath,
-                "--name", "TeleDrive",
-                "--app-version", debVersion,
-                "--vendor", "DrDisagree",
-                "--linux-package-name", "teledrive",
-                "--linux-package-deps", DEB_DEPENDS,
-                "--linux-shortcut",
-                "--linux-app-category", "Network",
-                "--linux-menu-group", "Network",
-                "--linux-deb-maintainer", debMaintainerValue.get(),
-                "--dest", destDir.get().asFile.absolutePath
-            )
-        }.result.get()
+        fun runCmd(vararg args: String) {
+            val exitCode = ProcessBuilder(*args).inheritIO().start().waitFor()
+            check(exitCode == 0) { "Command failed (exit=$exitCode): ${args.joinToString(" ")}" }
+        }
+
+        destDir.get().asFile.mkdirs()
+        debFile.get().asFile.delete()
+        runCmd(
+            jpackage.absolutePath,
+            "--type", "deb",
+            "--app-image", appImage.get().asFile.absolutePath,
+            "--name", "GRamDiskPi",
+            "--app-version", debVersion,
+            "--vendor", "GRamDiskPi",
+            "--linux-package-name", "gramdiskpi",
+            "--linux-package-deps", DEB_DEPENDS,
+            "--linux-shortcut",
+            "--linux-app-category", "Network",
+            "--linux-menu-group", "Network",
+            "--linux-deb-maintainer", debMaintainerValue.get(),
+            "--dest", destDir.get().asFile.absolutePath
+        )
 
         val work = workDir.get().asFile
         work.deleteRecursively()
-        providers.exec {
-            commandLine("dpkg-deb", "-R", debFile.get().asFile.absolutePath, work.absolutePath)
-        }.result.get()
+        runCmd("dpkg-deb", "-R", debFile.get().asFile.absolutePath, work.absolutePath)
+        check(File(work, "opt/gramdiskpi/lib/gramdiskpi-GRamDiskPi.desktop").isFile) {
+            "Expected jpackage desktop file missing in deb package"
+        }
         File(work, "DEBIAN/postinst").apply {
             writeText(ROBUST_POSTINST)
             setExecutable(true)
@@ -452,25 +460,23 @@ val packageDebUser = tasks.register("packageDebUser") {
             writeText(ROBUST_POSTRM)
             setExecutable(true)
         }
-        providers.exec {
-            commandLine("dpkg-deb", "--build", work.absolutePath, debFile.get().asFile.absolutePath)
-        }.result.get()
+        runCmd("dpkg-deb", "--build", work.absolutePath, debFile.get().asFile.absolutePath)
         work.deleteRecursively()
     }
 }
 
 val ROBUST_POSTINST = """#!/bin/sh
-# postinst script for teledrive
+# postinst script for gramdiskpi
 set -e
 case "${'$'}1" in
     configure)
-        desktop=/opt/teledrive/lib/teledrive-TeleDrive.desktop
+        desktop=/opt/gramdiskpi/lib/gramdiskpi-GRamDiskPi.desktop
         if [ ! -f "${'$'}desktop" ]; then exit 0; fi
         if xdg-desktop-menu install "${'$'}desktop" 2>/dev/null; then
             :
         else
             mkdir -p /usr/share/applications
-            cp "${'$'}desktop" /usr/share/applications/teledrive.desktop
+            cp "${'$'}desktop" /usr/share/applications/gramdiskpi.desktop
         fi
         ;;
     abort-upgrade|abort-remove|abort-deconfigure)
@@ -484,12 +490,12 @@ exit 0
 """
 
 val ROBUST_POSTRM = """#!/bin/sh
-# postrm script for teledrive
+# postrm script for gramdiskpi
 set -e
 case "${'$'}1" in
     remove|purge)
-        rm -f /usr/share/applications/teledrive.desktop
-        xdg-desktop-menu uninstall /opt/teledrive/lib/teledrive-TeleDrive.desktop 2>/dev/null || true
+        rm -f /usr/share/applications/gramdiskpi.desktop
+        xdg-desktop-menu uninstall /opt/gramdiskpi/lib/gramdiskpi-GRamDiskPi.desktop 2>/dev/null || true
         ;;
     upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
         ;;
@@ -508,11 +514,11 @@ val packageAppImage = tasks.register("packageAppImage") {
     description = "Builds a portable x86_64 AppImage with libVLC bundled, using linuxdeploy and appimagetool"
     group = "distribution"
     dependsOn("createDistributable")
-    val appImage = layout.buildDirectory.dir("compose/binaries/main/app/TeleDrive").map { it.asFile }
+    val appImage = layout.buildDirectory.dir("compose/binaries/main/app/$appPackageName").map { it.asFile }
     val packaging = layout.projectDirectory.dir("packaging/linux")
     val script = packaging.file("build-appimage.sh").asFile
     val icon = layout.projectDirectory.file("icons/TeleDrive.png").asFile
-    val output = layout.buildDirectory.file("appimage/TeleDrive-${debVersion}-x86_64.AppImage").map { it.asFile }
+    val output = layout.buildDirectory.file("appimage/GRamDiskPi-${debVersion}-x86_64.AppImage").map { it.asFile }
     val tools = mapOf("APPIMAGETOOL" to appImageTool, "LINUXDEPLOY" to linuxDeployTool)
     inputs.dir(appImage)
     inputs.dir(packaging)

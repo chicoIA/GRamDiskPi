@@ -1,6 +1,6 @@
 package com.drdisagree.teledrive.desktop.crypto
 
-import com.drdisagree.teledrive.core.crypto.CredentialCipher
+import com.drdisagree.teledrive.core.crypto.ResettableCredentialCipher
 import com.drdisagree.teledrive.core.files.AppStoragePaths
 import com.drdisagree.teledrive.core.files.PosixPermissions
 import java.io.File
@@ -16,10 +16,12 @@ import javax.crypto.spec.SecretKeySpec
  */
 class LocalKeyCredentialCipher(
     storagePaths: AppStoragePaths
-) : CredentialCipher {
+) : ResettableCredentialCipher {
 
     private val random = SecureRandom()
     private val keyFile = File(File(storagePaths.filesDir, "keys"), "master.key")
+
+    internal fun hasKeyOnDisk(): Boolean = keyFile.isFile && keyFile.length() == KEY_SIZE.toLong()
 
     /**
      * Read the key on every use instead of caching it: signing out wipes the
@@ -52,6 +54,7 @@ class LocalKeyCredentialCipher(
     }
 
     override fun decrypt(ciphertext: ByteArray): ByteArray {
+        require(ciphertext.size > NONCE_SIZE + TAG_BYTES) { "Encrypted blob too short" }
         val nonce = ciphertext.copyOfRange(0, NONCE_SIZE)
         val sealed = ciphertext.copyOfRange(NONCE_SIZE, ciphertext.size)
         val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -63,11 +66,22 @@ class LocalKeyCredentialCipher(
         return cipher.doFinal(sealed)
     }
 
+    @Synchronized
+    override fun clearKey() {
+        runCatching {
+            if (keyFile.exists()) {
+                keyFile.writeBytes(ByteArray(KEY_SIZE))
+                keyFile.delete()
+            }
+        }
+    }
+
     private companion object {
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val ALGORITHM = "AES"
         const val KEY_SIZE = 32
         const val NONCE_SIZE = 12
         const val TAG_BITS = 128
+        const val TAG_BYTES = 16
     }
 }

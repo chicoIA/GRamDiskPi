@@ -73,6 +73,17 @@ class LocalKeyCredentialCipherTest {
         assertArrayEquals(plaintext, LocalKeyCredentialCipher(paths).decrypt(sealed))
     }
 
+    @Test
+    fun `clearKey deletes master key and invalidates previous ciphertexts`() {
+        val cipher = LocalKeyCredentialCipher(paths)
+        val sealedBefore = cipher.encrypt("secret".toByteArray())
+        assertTrue(masterKeyFile.exists())
+
+        cipher.clearKey()
+        assertFalse(masterKeyFile.exists())
+        assertFalse(canDecrypt(cipher, sealedBefore, "secret".toByteArray()))
+    }
+
     private fun canDecrypt(
         cipher: LocalKeyCredentialCipher,
         sealed: ByteArray,

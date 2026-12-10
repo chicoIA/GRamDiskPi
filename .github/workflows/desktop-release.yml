@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: Publish a GitHub release with Windows (.msi) and macOS (.dmg) installers
+        description: Publish a GitHub release with Windows (.msi), macOS (.dmg), and Linux (.deb, .AppImage) installers
         type: boolean
         default: false
 
@@ -74,9 +74,96 @@ jobs:
           path: desktop/build/compose/binaries/main/dmg/*.dmg
           if-no-files-found: error
 
+  linux-deb:
+    name: Linux (.deb)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Run unit and DI tests
+        run: ./gradlew :shared:desktopTest :desktop:test --console=plain
+
+      - name: Package Linux .deb
+        run: ./gradlew :desktop:packageDebUser --console=plain
+
+      - name: Verify .deb installation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./desktop/build/deb/*.deb
+          test -x /opt/gramdiskpi/bin/GRamDiskPi
+          test -f /opt/gramdiskpi/lib/gramdiskpi-GRamDiskPi.desktop
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GRamDiskPi-linux-deb
+          path: desktop/build/deb/*.deb
+          if-no-files-found: error
+
+  linux-appimage:
+    name: Linux (AppImage)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Install packaging tools and libVLC (SHA-256 verified)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y desktop-file-utils patchelf \
+            libvlc5 libvlccore9 vlc-plugin-base vlc-plugin-video-output
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" \
+            https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage
+          curl -fsSL -o "$RUNNER_TEMP/linuxdeploy" \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage
+          printf '%s  %s\n' \
+            '46fdd785094c7f6e545b61afcfb0f3d98d8eab243f644b4b17698c01d06083d1' "$RUNNER_TEMP/appimagetool" \
+            'c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d' "$RUNNER_TEMP/linuxdeploy" \
+            | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/appimagetool" "$RUNNER_TEMP/linuxdeploy"
+
+      - name: Package Linux AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: >-
+          ./gradlew :desktop:packageAppImage
+          -Pappimagetool="$RUNNER_TEMP/appimagetool"
+          -Plinuxdeploy="$RUNNER_TEMP/linuxdeploy"
+          --console=plain
+
+      - name: Verify AppImage contents
+        run: |
+          mkdir -p "$RUNNER_TEMP/appimage-check"
+          cd "$RUNNER_TEMP/appimage-check"
+          "$GITHUB_WORKSPACE"/desktop/build/appimage/GRamDiskPi-*-x86_64.AppImage --appimage-extract
+          test -x squashfs-root/AppRun
+          test -x squashfs-root/bin/GRamDiskPi
+          test -f squashfs-root/lib/app/GRamDiskPi.cfg
+          test -f squashfs-root/gramdiskpi.desktop
+          test -f squashfs-root/usr/lib/libvlc.so.5
+          test -f squashfs-root/usr/lib/vlc/plugins/video_output/libvmem_plugin.so
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GRamDiskPi-linux-appimage
+          path: desktop/build/appimage/*.AppImage
+          if-no-files-found: error
+
   publish:
     name: Publish release
-    needs: [windows, macos]
+    needs: [windows, macos, linux-deb, linux-appimage]
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
     runs-on: ubuntu-latest
     permissions:
@@ -90,7 +177,7 @@ jobs:
       - name: Generate SHA-256 checksums
         run: |
           cd artifacts
-          sha256sum *.msi *.dmg > SHA256SUMS.txt
+          sha256sum *.msi *.dmg *.deb *.AppImage > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - uses: softprops/action-gh-release@v3
@@ -100,4 +187,6 @@ jobs:
           files: |
             artifacts/*.msi
             artifacts/*.dmg
+            artifacts/*.deb
+            artifacts/*.AppImage
             artifacts/SHA256SUMS.txt

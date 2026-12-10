@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=GRamDiskπ
+Comment=Hardened private cloud storage on your own Telegram channel
+Exec=GRamDiskPi
+Icon=gramdiskpi
+Categories=Network;FileTransfer;
+Terminal=false

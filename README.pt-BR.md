@@ -6,7 +6,7 @@
 
 # GRamDiskπ
 
-Fork focado em segurança e privacidade para **macOS (Apple Silicon) e Windows (x64)** do [TeleDrive](https://github.com/Mahmud0808/TeleDrive) — faça backup e navegue pelos seus arquivos usando um canal privado do Telegram como armazenamento.
+Fork focado em segurança e privacidade para **macOS (Apple Silicon), Windows (x64) e Linux (x86_64)** do [TeleDrive](https://github.com/Mahmud0808/TeleDrive) — faça backup e navegue pelos seus arquivos usando um canal privado do Telegram como armazenamento.
 
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#requisitos)
 [![Windows](https://img.shields.io/badge/Windows-10%2B-0078D4?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0wIDMuNDQ5IDkuNzUgMi4xdjkuNDUxSDB6bTEwLjk0OS0xLjUwMUwyNCAwdjExLjRIMTAuOTQ5ek0wIDEyLjZoOS43NXY5LjQ1MUwwIDIwLjY5OXptMTAuOTQ5IDBIMjRWMjRsLTEzLjA1MS0xLjgwMXoiLz48L3N2Zz4%3D)](#requisitos)
@@ -37,9 +37,9 @@ Fork focado em segurança e privacidade para **macOS (Apple Silicon) e Windows (
 ## Sobre
 
 O GRamDiskπ é um fork endurecido do [Mahmud0808/TeleDrive](https://github.com/Mahmud0808/TeleDrive),
-com foco em **macOS (Apple Silicon)** e **Windows (x64)**, mantendo
-compatibilidade total de canal no Telegram (`#teledrive-storage` e prefixo de
-canal `TeleDrive`) com o app Android original.
+com foco em **macOS (Apple Silicon)**, **Windows (x64)** e **Linux (x86_64)**,
+mantendo compatibilidade total de canal no Telegram (`#teledrive-storage` e prefixo
+de canal `TeleDrive`) com o app Android original.
 
 Ele guarda seus arquivos em um canal privado do Telegram na sua própria conta.
 Não há servidor intermediário nem conta para criar fora do Telegram. O app
@@ -57,11 +57,12 @@ Em relação ao TeleDrive original, o GRamDiskπ adiciona as seguintes melhorias
 
 - **Chave mestra no Keychain do macOS (`MacKeychainCredentialCipher`)**: substitui o arquivo `master.key` em disco no macOS por uma chave mestra AES-256-GCM armazenada nativamente no Keychain de Login do macOS via JNA (`Security.framework` / `CoreFoundation`), com `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (não sincroniza com o iCloud Keychain e é removida automaticamente no logout via `ResettableCredentialCipher`).
 - **Windows DPAPI endurecido (`DpapiCredentialCipher`)**: sela as chaves encapsuladas e credenciais locais via DPAPI vinculado ao usuário do Windows com entropia exclusiva do aplicativo (`com.gramdisk.pi.dpapi.v1`) e flag `CRYPTPROTECT_UI_FORBIDDEN`, impedindo que outros aplicativos da mesma conta decifrem os segredos do GRamDiskPi.
-- **Permissões POSIX exclusivas do dono (`0700` / `0600`)**: aplica `rwx------` nos diretórios isolados do app (`~/Library/Application Support/GRamDiskPi`, `files/`, `cache/`, `keys/`) e `rw-------` nos arquivos de chaves encapsuladas (bem como no fallback `master.key` no Linux).
+- **Keyring Secret Service no Linux (`LinuxCredentialCipher` / `SecretToolKeychainStore`)**: guarda a chave mestra AES-256-GCM no GNOME Keyring, KWallet ou KeePassXC via `secret-tool` (enviando o segredo via stdin, nunca em argumentos de linha de comando, e removendo-o no logout via `ResettableCredentialCipher`), com fallback automático para `master.key` em modo `0600` em ambientes headless ou mínimos.
+- **Permissões POSIX exclusivas do dono (`0700` / `0600`)**: aplica `rwx------` nos diretórios isolados do app (`~/Library/Application Support/GRamDiskPi` no macOS, `~/.local/share/GRamDiskPi` no Linux, `files/`, `cache/`, `keys/`) e `rw-------` nos arquivos de chaves encapsuladas (bem como no fallback `master.key` no Linux).
 - **Streaming local autenticado com RFC 9562 UUID v7**: o `MediaStreamServer` do desktop (escutando estritamente em `127.0.0.1`) passa a exigir um token UUID v7 por stream validado em tempo constante (`MessageDigest.isEqual`), restringe requisições a `GET`/`HEAD` e omite o token dos logs. O `LocalStreamServer` e os geradores de ID na JVM também usam `UuidV7` com `SecureRandom`.
 - **Credenciais de proxy cifradas em repouso**: o `ProxyRepositoryImpl` cifra senhas de proxy e secrets MTProto (prefixo `enc1:` via `CredentialCipher`) antes de salvar no banco SQLite/Room local (mantendo compatibilidade de leitura com registros antigos em texto claro).
 - **Padrões de privacidade e zero polling de updates upstream**: `encryptFiles = true` (E2EE ativada por padrão), `linkPreviews = false` (evita enviar URLs salvas para o `GetLinkPreview` do Telegram) e `updateCheckEnabled = false` com `UpdateChecker` desabilitado por padrão (`releasesUrl = null`), eliminando requisições HTTP automáticas ao repositório upstream.
-- **Integridade da cadeia de build (SHA-256 do VLC)**: o `desktop/build.gradle.kts` valida o hash SHA-256 oficial dos binários do VLC `3.0.21` (`arm64.dmg` e `win64.zip`) antes de desempacotar e aborta o build em caso de divergência.
+- **Integridade da cadeia de build (verificação SHA-256)**: o `desktop/build.gradle.kts` valida o hash SHA-256 oficial dos binários do VLC `3.0.21` (`arm64.dmg` e `win64.zip`) antes de desempacotar, e o job de AppImage no GitHub Actions valida o SHA-256 do `appimagetool` e do `linuxdeploy` antes do empacotamento.
 - **Compatibilidade com o Android preservada**: mantém o marcador `#teledrive-storage`, o prefixo `TeleDrive`, `teledrive.folders.json` e `teledrive.keybackup` para que os mesmos arquivos possam ser acessados pelo app Android original.
 
 ## Recursos
@@ -122,25 +123,44 @@ confiar na build verificada deste repositório.
 
 ### Linux (x86_64)
 
-Baixe na [página de releases](../../releases). Tudo já vem incluído, então não
-há mais nada para instalar.
+Baixe `GRamDiskPi-<version>-x86_64.AppImage` ou `gramdiskpi_<version>_amd64.deb`
+junto com `SHA256SUMS.txt` na [página de releases](../../releases) (compilados e
+validados automaticamente via GitHub Actions no Ubuntu). Antes de instalar,
+confira o hash do pacote:
 
-**AppImage** (a maioria das distros de 2022 em diante)
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
 
-1. Baixe `TeleDrive-<version>-x86_64.AppImage`.
+**AppImage** (a maioria das distros de 2022 em diante — base glibc do Ubuntu 22.04+)
+
+1. Baixe `GRamDiskPi-<version>-x86_64.AppImage`.
 2. Torne-o executável: clique com o botão direito → **Propriedades** → **Permitir
-   execução do arquivo como programa**, ou `chmod +x TeleDrive-<version>-x86_64.AppImage`.
-3. Dê um clique duplo nele.
+   execução do arquivo como programa**, ou `chmod +x GRamDiskPi-<version>-x86_64.AppImage`.
+3. Dê um clique duplo nele ou execute `./GRamDiskPi-<version>-x86_64.AppImage`.
 
 **.deb** (Ubuntu 24.04, Debian 13 ou mais recentes)
 
 ```bash
-sudo apt install ./teledrive_<version>_amd64.deb
+sudo apt install ./gramdiskpi_<version>_amd64.deb
 ```
 
-Depois, abra o TeleDrive pelo menu de aplicativos.
+Depois, abra o **GRamDiskπ** pelo menu de aplicativos (ou execute
+`/opt/gramdiskpi/bin/GRamDiskPi`).
 
-Sua sessão e suas configurações ficam em `~/.local/share/TeleDrive`.
+- **Caminhos e inicialização:** dados de sessão e índice local ficam em
+  `~/.local/share/GRamDiskPi` (com permissões `0700`); os downloads padrão vão
+  para `~/Downloads/GRamDiskPi`; a inicialização automática opcional cria
+  `~/.config/autostart/gramdiskpi.desktop`.
+- **Custódia de chaves (`LinuxCredentialCipher`):** armazena a chave mestra
+  AES-256-GCM no keyring Secret Service do seu desktop (`libsecret` /
+  `secret-tool`, instalado automaticamente pelo `.deb`) enviando o segredo via
+  stdin para não expô-lo em argumentos de processo, com fallback automático para
+  `master.key` (`0600`) em ambientes headless ou mínimos.
+- **Reprodução de mídia:** o AppImage inclui o libVLC com RPATH ajustado via
+  `patchelf` e os plugins necessários; o pacote `.deb` declara `libvlc5`,
+  `vlc-plugin-base`, `vlc-plugin-video-output` e `libsecret-tools` como
+  dependências de sistema.
 
 ### macOS (Apple Silicon)
 
@@ -246,13 +266,14 @@ Aponte a build para um JDK completo com uma propriedade `desktopJavaHome` no seu
 ./gradlew :desktop:createDistributable  # portable app folder
 ```
 
-`packageDebUser` gera `desktop/build/deb/teledrive_<version>_amd64.deb`. Ele
-embute um runtime JVM via jlink e declara suas dependências do Debian, então os
-usuários finais só precisam de `sudo apt install ./teledrive_<version>_amd64.deb`.
-O libVLC não vai incluído no Linux, ele é puxado como dependência do pacote.
+`packageDebUser` gera `desktop/build/deb/gramdiskpi_<version>_amd64.deb`. Ele
+embute um runtime JVM via jlink e declara suas dependências do Debian (`libvlc5`,
+`vlc-plugin-base`, `vlc-plugin-video-output`, `libsecret-tools`, etc.), então
+os usuários finais só precisam de `sudo apt install ./gramdiskpi_<version>_amd64.deb`.
+O libVLC não vai embutido no `.deb`; ele é puxado como dependência do pacote.
 
 `packageAppImage` gera
-`desktop/build/appimage/TeleDrive-<version>-x86_64.AppImage` a partir da mesma
+`desktop/build/appimage/GRamDiskPi-<version>-x86_64.AppImage` a partir da mesma
 pasta do app e empacota o libVLC instalado na máquina de build junto com as
 bibliotecas que seus plugins precisam. Ele executa
 [`desktop/packaging/linux/build-appimage.sh`](desktop/packaging/linux/build-appimage.sh),
@@ -320,10 +341,10 @@ TDLib e tdlight.
 
 | Camada | O que é protegido |
 | --- | --- |
-| No dispositivo | Bancos de dados Room e TDLib, credenciais da API e segredos de proxy (`enc1:` no Room) selados com uma chave aleatória encapsulada pela plataforma (Keychain do macOS, Windows DPAPI endurecido com entropia do app + `CRYPTPROTECT_UI_FORBIDDEN`, Android Keystore ou uma chave em arquivo local `0600` no Linux). Diretórios e arquivos de chaves encapsuladas usam permissões POSIX `0700`/`0600`. |
+| No dispositivo | Bancos de dados Room e TDLib, credenciais da API e segredos de proxy (`enc1:` no Room) selados com uma chave aleatória encapsulada pela plataforma (Keychain do macOS, Windows DPAPI endurecido com entropia do app + `CRYPTPROTECT_UI_FORBIDDEN`, Secret Service no Linux via `secret-tool` com fallback local `0600`, ou Android Keystore). Diretórios e arquivos de chaves encapsuladas usam permissões POSIX `0700`/`0600`. |
 | Streaming local | O `MediaStreamServer` e o `LocalStreamServer` vinculam-se apenas a `127.0.0.1` e exigem token RFC 9562 UUID v7 por stream validado em tempo constante. |
 | No Telegram | **E2EE ativada por padrão**: o canal guarda apenas bytes selados com AES-256-GCM, nomes de arquivo aleatórios, legendas criptografadas e uma árvore de pastas criptografada. Prévias de links e checagem automática de updates vêm desativadas por padrão. |
-| Custódia das chaves | As chaves de conteúdo são aleatórias, encapsuladas pela chave mestra da plataforma e nunca saem do dispositivo sem encapsulamento. No macOS, o logout zera a chave em memória e apaga o item do Keychain. |
+| Custódia das chaves | As chaves de conteúdo são aleatórias, encapsuladas pela chave mestra da plataforma e nunca saem do dispositivo sem encapsulamento. O logout limpa/zera as chaves no Keychain do macOS, no Secret Service do Linux (`secret-tool clear`) e nos arquivos locais de chave. |
 | Recuperação | A chave de conteúdo tem backup no seu canal, selada com sua frase de recuperação (PBKDF2, 310 mil iterações). Restaurá-la em um novo dispositivo desbloqueia tudo. |
 
 Quem lê o canal sem a sua chave descobre apenas a quantidade de arquivos, os
@@ -349,16 +370,18 @@ da dica.
 ## Testes
 
 ```bash
-./gradlew :shared:desktopTest :desktop:test    # Criptografia, Keychain (macOS), DPAPI (Windows), UUID v7, token de stream, proxy cifrado, sync e DI
+./gradlew :shared:desktopTest :desktop:test    # Criptografia, Keychain (macOS), DPAPI (Windows), Secret Service (Linux), UUID v7, token de stream, proxy cifrado, sync e DI
 ./gradlew :desktop:packageDmg                  # Valida SHA-256 do VLC arm64 e gera o .dmg arm64 para macOS
 ./gradlew :desktop:packageMsi                  # Valida SHA-256 do VLC win64 e gera o .msi x64 para Windows (no Windows com WiX)
+./gradlew :desktop:packageDebUser              # Gera o .deb x86_64 para Linux com dependências libsecret-tools e VLC (no Linux)
+./gradlew :desktop:packageAppImage             # Gera o AppImage x86_64 para Linux com libVLC embutido (no Linux)
 ./gradlew testDebugUnitTest                    # Construção de queries Android e grafo de DI
 ./gradlew connectedDebugAndroidTest            # Comportamento do Room DAO em dispositivo
 ```
 
-Os testes específicos de plataforma (`MacKeychainCredentialCipherTest` no macOS
-e `DpapiCredentialCipherTest` no Windows) são executados automaticamente no
-respectivo sistema operacional e ignorados nos demais hosts.
+Os testes específicos de plataforma (`MacKeychainCredentialCipherTest` no macOS,
+`DpapiCredentialCipherTest` no Windows e `LinuxCredentialCipherTest` para Secret
+Service + fallback `0600` no Linux) cobrem os fluxos de custódia de cada sistema.
 
 ## Contribuindo
 
